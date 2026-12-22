@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herde Clothing demo</title>
 <meta name="claude:search" content="A demo shop home page for Herde Clothing in deep green and cream. A top bar has menu, logo, search and cart. Sample dress drawings sit in three collections with sizes, an order list, delivery and contact sections still to be filled in.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap">
 <style>
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:#EEF5E8;color:#00450E;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.1}h2{font-size:clamp(2rem,7vw,3rem);margin-bottom:10px}a{color:inherit}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:#EEF5E8;color:#00450E;font:17px/1.6 Jost,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.1}h2{font-size:clamp(2.3rem,8vw,3.4rem);margin-bottom:10px}a{color:inherit}
 :focus-visible{outline:2px solid;outline-offset:3px}.w{max-width:1100px;margin:auto;padding:0 22px}
 button,select{font:inherit;color:#00450E;min-height:48px}select{background:#EEF5E8;border:1px solid;border-radius:8px;padding:0 10px;margin:6px 0}
 button{background:#00450E;color:#EEF5E8;border:0;border-radius:40px;padding:0 24px;cursor:pointer;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.15)}button:active{transform:scale(.97)}
@@ -21,12 +22,12 @@ button{background:#00450E;color:#EEF5E8;border:0;border-radius:40px;padding:0 24
 .rail article{flex:0 0 min(76%,320px);scroll-snap-align:center;text-align:center;padding:0 14px 20px;position:relative}
 .rail article::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;border-bottom:1.5px solid;border-radius:0 0 50% 50%}
 .rail svg{width:100%;display:block;margin-top:9px;background:#fff8;border-radius:200px 200px 16px 16px;padding:0 14px 14px;box-shadow:0 1px 2px #00450e33,0 2px 6px 2px #00450e1a}
-.rail h3{font-size:1.7rem;margin-top:8px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.head h2{margin:0}.va{background:none;color:#00450E;border:1px solid;padding:0 20px}.rail.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 0;overflow:visible}.rail.grid article{flex:none}.none{padding:0 22px;display:none}
+.rail h3{font-size:1.95rem;margin-top:8px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.head h2{margin:0}.va{background:none;color:#00450E;border:1px solid;padding:0 20px}.rail.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 0;overflow:visible}.rail.grid article{flex:none}.none{padding:0 22px;display:none}
 #order ul{padding:0;margin:14px 0}#order li{display:flex;min-height:48px;justify-content:space-between;align-items:center;border-bottom:1px solid;list-style:none;gap:12px}
 #order li button{background:none;color:#EEF5E8;text-decoration:underline;padding:0}
-.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}.tiles a{aspect-ratio:3/4;border-radius:24px;display:flex;align-items:end;justify-content:center;padding-bottom:12px;text-decoration:none}.tiles b{background:#EEF5E8;padding:4px 10px;border-radius:30px;font:500 .95rem Georgia,serif;text-align:center}
-details{border-top:1px solid;padding:10px 0}summary{min-height:44px;cursor:pointer;font:1.5rem Georgia,serif}
-.pk{padding:48px 0}.pk p,details p{max-width:60ch}#contact{background:#C9DCC0;padding:48px 0}#contact p{font:2rem/1.5 Georgia,serif}footer{text-align:center;padding:22px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}.tiles a{aspect-ratio:3/4;border-radius:24px;display:flex;align-items:end;justify-content:center;padding-bottom:12px;text-decoration:none}.tiles b{background:#EEF5E8;padding:4px 10px;border-radius:30px;font:500 .95rem "Cormorant Garamond",Georgia,serif;text-align:center}
+details{border-top:1px solid;padding:10px 0}summary{min-height:44px;cursor:pointer;font:1.5rem "Cormorant Garamond",Georgia,serif}
+.pk{padding:48px 0}.pk p,details p{max-width:60ch}#contact{background:#C9DCC0;padding:48px 0}#contact p{font:2rem/1.5 "Cormorant Garamond",Georgia,serif}footer{text-align:center;padding:22px}
 .intro{position:fixed;inset:0;z-index:99;background:#EEF5E8;display:grid;place-items:center;}.intro.done{animation:ifade .4s ease .3s forwards}
 .intro .disc{width:min(260px,66vw);aspect-ratio:1;border-radius:50%;background:#00450E;display:grid;place-items:center;position:relative;animation:pop .8s cubic-bezier(.2,.8,.2,1) both}.intro.done .disc{animation:away .5s ease-in forwards}
 .intro img{width:46%;translate:8% 5%;opacity:0;animation:fin .6s ease .5s forwards}
