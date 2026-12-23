@@ -86,7 +86,7 @@ footer{background:var(--d);color:#EEF5E8cc;font-size:.9rem;letter-spacing:.06em;
 @media(min-width:760px){.rail{grid-template-columns:repeat(4,1fr);gap:48px 10px}.hero2 h1{font-size:clamp(7rem,13vw,12rem)}.hd{right:2%;top:-2%;width:46%}.rail h3{font-size:1.8rem!important}}
 
 /* dress-first hero */
-.hero2{display:block;padding:56px 0 40px;min-height:0}
+.hero2{display:block;padding:20px 0 40px;min-height:0}
 .hero2 .w{display:flex;flex-direction:column;align-items:flex-start}
 .hero2 h1{font-size:clamp(3.6rem,17vw,8rem);margin-bottom:0;position:relative;z-index:3}
 .hero2 .stage{position:relative;width:100%;max-width:520px;margin:-6px auto 18px;aspect-ratio:1/1.12}
@@ -122,6 +122,12 @@ html{scrollbar-color:#C9A24D #00300A;scrollbar-width:thin}
 .rail article:nth-child(even){margin-top:44px}
 @media(min-width:760px){.rail article:nth-child(even){margin-top:64px}}
 .rail.grid article:nth-child(even){margin-top:44px}
+
+/* logo: large and free at the top, folds into the pill once you scroll */
+.bar .lg,.bar img,.bar{transition:all .35s ease}
+.bar:not(.sc){background:var(--d);box-shadow:none}
+.bar:not(.sc) .lg{background:transparent;padding:2px 0}
+.bar:not(.sc) img{height:74px;translate:0 0}.bar:not(.sc) .in{padding-top:12px}
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body>
@@ -151,7 +157,7 @@ const I=$('intro'),t0=performance.now(),SYM=$('il').src;let gone=0;
 function leave(){if(gone)return;gone=1;I.classList.add('done');setTimeout(()=>I.remove(),900)}
 I.onclick=leave;setTimeout(leave,7000);
 addEventListener('load',()=>setTimeout(leave,Math.max(0,1600-(performance.now()-t0))));
-let ly=0;addEventListener('scroll',()=>{const y=scrollY,b=document.querySelector('.bar');b.classList.toggle('slim',y>ly&&y>260&&!document.querySelector('.panel.open'));ly=y},{passive:true});
+let ly=0;document.querySelector('.bar').classList.toggle('sc',scrollY>30);addEventListener('scroll',()=>{const y=scrollY,b=document.querySelector('.bar');b.classList.toggle('sc',y>30);b.classList.toggle('slim',y>ly&&y>260&&!document.querySelector('.panel.open'));ly=y},{passive:true});
 window.herdeLoading=(host,on)=>{host.style.position=host.style.position||'relative';let m=host.querySelector(':scope>.mini');if(!on){m&&m.remove();return}if(m)return;m=document.createElement('div');m.className='mini';m.setAttribute('role','status');m.setAttribute('aria-label','Loading');m.innerHTML='<div class="disc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49.5" pathLength="314"/></svg><img alt="" src="'+SYM+'"></div>';host.append(m)};
 function toggle(b,p,o){b.onclick=()=>{const s=!p.classList.contains('open');o.classList.remove('open');o.previousElementSibling&&0;document.querySelectorAll('.panel').forEach(x=>x.classList.remove('open'));p.classList.toggle('open',s);b.setAttribute('aria-expanded',s);if(s&&p.id==='sp')$('q').focus()}}
 toggle($('menub'),$('menu'),$('sp'));toggle($('searchb'),$('sp'),$('menu'));toggle($('cartb'),$('order'),$('menu'));
