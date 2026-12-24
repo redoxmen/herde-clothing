@@ -31,4 +31,4 @@ Read this before changing anything. Keep every change inside these rules so the 
 - No made-up reviews, numbers or logos.
 - No entrance scroll animations. Only motion that answers a tap, plus the slow dress sway.
 - No instruction text. People should know what to do without being told.
-- Real photos replace the sample drawings as soon as they exist.
+- Real dress photos live in photos/. New photos go in the same arched frame (3:4, plain light background).
