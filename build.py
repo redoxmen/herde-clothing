@@ -8,7 +8,7 @@ fills=[("url(#pearl)","#EEF5E8"),("url(#tart)","#EEF5E8"),("url(#sprig)","#EEF5E
 def card(name,price,key):
     return f'<article data-name="{name.lower()}"><img class="ph" data-k="{key}" alt="{name}" width="376" height="509"><h3>{name}</h3><p>₹{price:,}</p><label>Size <select><option>1–2 years</option><option>2–3 years</option><option>3–4 years</option><option>4–5 years</option></select></label><br><button class="add">Add</button></article>'
 D=[("Burgundy Embroidered Tulle",5500,"burgundy-embroidered-tulle-dress"),("Lilac Floral Tulle",4850,"lilac-floral-tulle-dress"),("Ivory Floral Party Dress",3850,"ivory-floral-party-dress"),("Navy Collar Party Dress",3450,"navy-collar-party-dress"),("Blush Pink Bow Dress",2150,"blush-pink-bow-dress"),("Sage Green Bow Dress",2499,"sage-green-bow-dress"),("Blue Floral Smocked Dress",1850,"blue-floral-smocked-dress"),("Sage Peter Pan Collar Dress",3650,"sage-peter-pan-collar-dress")]
-IMG={k:"data:image/jpeg;base64,"+base64.b64encode(open(f"/home/claude/photos/{k}.jpg","rb").read()).decode() for _,_,k in D}
+IMG={k:f"photos/{k}.webp" for _,_,k in D}
 def rail(ids,k): return '<div class="rail" tabindex="0">'+"".join(card(*D[j]) for j in ids)+'</div>'
 cols=[("new","New arrivals",[0,1,2,3,4,5,6,7]),("occ","Occasion wear",[0,1,2,3]),("her","For her",[4,5,6,7])]
 secs="".join(f'<section id="{i}" class="col"><div class="w head"><h2>{t}</h2><button class="va" aria-expanded="false">View all</button></div>{rail(ids,n)}</section>' for n,(i,t,ids) in enumerate(cols))
@@ -17,7 +17,7 @@ html='''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#00450E"><link rel="icon" href="__SYM__">
 <title>Herde Clothing demo</title>
 <meta name="claude:search" content="A luxury demo shop home page for Herde Clothing in deep green, ivory and antique gold. A top bar has menu, logo, search and cart. Dress photos sit in three collections with sizes, an order list, delivery and contact sections still to be filled in.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;0,700;0,800;1,500;1,700&family=Jost:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;0,700;0,800;1,500;1,700&family=Inter:wght@400;500;600&display=swap">
 <style>:root{--primary:#00450E;--on-primary:#fff;--pc:#BCF0B0;--opc:#002204;--sec:#52634F;--sc:#D5E8CF;--osc:#101F10;--tc:#FBE29B;--otc:#251A00;--surface:#F7FBF1;--s1:#F1F5EB;--s2:#ECF0E6;--s3:#E6EAE0;--s4:#E0E4DA;--on:#181D17;--onv:#424940;--outline:#72796F;--ov:#C2C9BD;--e1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);--e2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);--e3:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);--ease:cubic-bezier(.2,0,0,1);--font:Jost,system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Bodoni Moda","Playfair Display",Georgia,serif;--gold:#B08D3C;--gold-l:#C9A24D;--green-deep:#00300A;--green-lift:#0B5A19;--ivory:#EEF5E8}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -303,6 +303,119 @@ body.wl .va{display:none}
 .bn [aria-pressed=true] svg{fill:currentColor}
 @media(min-width:840px){.bn{display:none}}
 @media(max-width:839px){body{padding-bottom:72px}}
+
+/* ===== HERDE - editorial layer (ivory, forest green, restrained) ===== */
+:root{--surface:#F7F6F2;--s1:#FFFFFF;--s2:#F0EFE9;--s3:#E8E8E2;--s4:#EEEDE7;--on:#171916;--onv:#66675F;--outline:#CFCFC7;--ov:#E1E0D9;
+--primary:#00450E;--sc:#E8EFE7;--osc:#00450E;--tc:#171916;--otc:#F7F6F2;--soft:#E8EFE7;--gold:#B08D3C;--lime:#C9A24D;
+--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Bodoni Moda",Georgia,serif;--ease:cubic-bezier(.25,.1,.25,1);
+--gut:clamp(20px,5vw,72px);--sp1:4px;--sp2:8px;--sp3:16px;--sp4:24px;--sp5:32px;--sp6:48px;--sp7:64px;--sp8:96px;--sec:clamp(48px,7vw,96px)}
+body{font:400 1rem/1.55 var(--font);letter-spacing:0;color:var(--on);background:var(--surface)}
+h1,h2,h3,h4{font-weight:500}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.w{max-width:calc(1280px + 2*var(--gut));padding-inline:var(--gut)}
+h2{font:500 clamp(1.875rem,4vw,3rem)/1.1 var(--display);letter-spacing:-.01em}
+/* announcement */
+.ann{background:var(--on);color:var(--surface);font:500 .75rem var(--font);letter-spacing:.06em;min-height:34px}
+.ann a{color:var(--surface)}
+/* header: flat forest green, hairline */
+.bar{box-shadow:none;border-bottom:1px solid rgba(255,255,255,.08)}.bar.sc{box-shadow:none}
+.bar .in{min-height:64px;max-width:calc(1280px + 2*var(--gut));padding:0 max(8px,calc(var(--gut) - 12px))}
+.bar .lg .lgw{height:24px}
+.bar .in button{width:44px;height:44px}
+.bar .in button:hover{background:rgba(255,255,255,.1)}
+#menub:hover{box-shadow:none;transform:none;background:rgba(255,255,255,.1)}
+#menub:hover .hb i{background:var(--on-primary)}
+.panel.sb input{background:rgba(255,255,255,.96);border-radius:999px;font:400 .9375rem var(--font)}
+.bd,#count{background:var(--gold);color:#fff;font-weight:600}
+/* menu: same dark overlay, gold instead of neon */
+#menu .mv-vis:after{background:linear-gradient(180deg,rgba(14,16,14,.78),rgba(14,16,14,.6) 40%,rgba(14,16,14,.94))}
+#menu.panel{background:#0E100E}
+#menu .mv-list a{font-weight:500;letter-spacing:-.01em}
+#menu .mv-list .t:after{height:2px;box-shadow:none}
+#menu .mv-x:hover{box-shadow:none}
+#menu .mv-promo{border-radius:8px}#menu .mv-promo:hover{box-shadow:none}
+#menu .mv-promo b{font-weight:500}
+@media(min-width:900px){#menu .mv-vis:after{background:linear-gradient(90deg,rgba(14,16,14,.1),rgba(14,16,14,.2) 60%,#0E100E),linear-gradient(0deg,rgba(14,16,14,.55),transparent 40%)}}
+/* hero: ivory editorial, hanging dress kept */
+.hero2{margin:0;border-radius:0;padding:clamp(24px,5vw,64px) 0;background:var(--soft);color:var(--on)}
+.hero2 .w{max-width:calc(1280px + 2*var(--gut))}
+.hero2 h1{font:500 clamp(2.5rem,7vw,5rem)/1.02 var(--display);letter-spacing:-.02em;color:var(--on)}
+.hero2 h1 em{font-weight:500;color:var(--primary)}
+.hero2 .lede{font:400 clamp(1rem,1.6vw,1.125rem)/1.55 var(--font);color:var(--onv);max-width:34ch;margin-top:16px}
+.hero2 .hd svg{stroke:var(--gold)}
+.hero2 .hd img{border:1px solid var(--gold);background:var(--surface);padding:10px}
+.hero2 .cap b{font:500 1.25rem/1.2 var(--display);color:var(--on)}.hero2 .cap span{font:500 1rem var(--font);color:var(--on)}
+.hero2 .dots button{background:rgba(23,25,22,.25)}.hero2 .dots button.on{background:var(--primary)}
+.hero2 :focus-visible{outline-color:var(--primary)}
+.cta{height:48px;padding:0 28px;border-radius:999px;background:var(--primary);color:#fff;font:500 .9375rem var(--font);letter-spacing:.01em;transition:background .18s,transform .18s}
+.cta:hover{background:#0B5A19;box-shadow:none}
+.cta:active{transform:scale(.98)}
+.hero2 .mvg{color:var(--on)}
+@media(min-width:840px){.hero2 .w{max-width:1100px}}
+/* name strip */
+.mono{margin:0;height:72px;background:var(--surface);color:var(--primary);border-block:1px solid var(--ov)}
+.mono .rw{height:72px}.mono .rw b{font:500 1.5rem var(--display);letter-spacing:.14em}
+/* sections */
+.col{padding:var(--sec) 0 0}
+#occ{background:var(--s2);padding-bottom:var(--sp6);margin-top:var(--sec)}
+.col .head{padding-right:64px;align-items:end}
+.col h2{font-size:clamp(1.875rem,4vw,3rem)}
+.va{height:40px;border-radius:999px;border:1px solid var(--outline);font:500 .875rem var(--font);letter-spacing:0;color:var(--on)}
+.va:hover{background:var(--s3)}
+.rail{gap:var(--sp3);padding:var(--sp5) max(var(--gut),calc((100% - 1280px)/2)) var(--sp3);scroll-padding-inline:max(var(--gut),calc((100% - 1280px)/2))}
+.rail article{flex:0 0 min(46vw,264px);gap:4px;padding:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+#occ .rail article{background:none}
+.rail article>*:not(img){margin:0}
+.rail .ph{aspect-ratio:3/4;border-radius:4px;background:var(--s3);margin-bottom:var(--sp2);transition:transform .35s var(--ease)}
+.rail article .imgw{overflow:hidden}
+.rail article:hover .ph{transform:scale(1.02)}
+.rail h3{font:500 1rem/1.35 var(--font);letter-spacing:0;min-height:2.7em;margin-top:2px;color:var(--on)}
+.rail article p{font:500 1rem var(--font);color:var(--on)}
+.rail label{font:400 .8125rem var(--font);color:var(--onv);margin-top:var(--sp2)}
+.rail select{height:40px;border-radius:8px;border:1px solid var(--outline);background:var(--s1);font:400 .875rem var(--font)}
+.add{height:44px;margin-top:var(--sp2)!important;border-radius:999px;background:var(--primary);color:#fff;font:500 .875rem var(--font);letter-spacing:0;transition:background .18s,transform .18s}
+.add:hover{background:#0B5A19;box-shadow:none}.add:active{transform:scale(.98)}
+.hrt{width:36px;height:36px;box-shadow:none;background:rgba(255,255,255,.9);color:var(--on)}
+.hrt.on{color:var(--primary)}
+.tg{border-radius:2px;background:var(--on);color:var(--surface);font:500 .6875rem/1.6 var(--font);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px}
+@media(min-width:840px){.rail article{flex:0 0 calc((min(100vw,1280px + 2*var(--gut)) - 2*var(--gut) - 3*16px)/4)}.rail h3{font-size:1.0625rem;min-height:1.4em}}
+/* shop by style */
+.shop{padding:var(--sec) 0 0}
+.circ .cp{border-width:2px;outline:0;background:var(--s3)}
+.circ i{font:500 .8125rem/1.2 var(--font);letter-spacing:0;color:var(--on)}
+.circ .all{background:var(--primary)}
+.circ button.on .cp{border-color:var(--primary)}
+/* campaign tiles */
+.tiles{padding:var(--sec) 0 0}
+.tiles .w{gap:var(--sp3)}
+.tile{height:clamp(220px,28vw,380px);border-radius:4px}
+.tile:hover{transform:none;box-shadow:none}
+.tile img{transition:transform .5s var(--ease)}.tile:hover img{transform:scale(1.03)}
+.tile span{max-width:46%}.tile b{font:500 clamp(1.25rem,2vw,1.75rem)/1.15 var(--display)}
+.tile em{border-radius:999px;background:var(--primary);font:500 .75rem var(--font);letter-spacing:.02em;padding:8px 16px}
+/* trust */
+.trust{margin:var(--sec) 0 0}
+.trust .w>div.g{border-radius:0;background:none;border-block:1px solid var(--ov);padding:var(--sp4) 56px var(--sp4) 0}
+.trust .ic{background:var(--soft)}
+.trust b{font:500 .9375rem/1.3 var(--font)}
+/* contact + footer */
+#contact{margin:var(--sec) 0 0;padding:var(--sec) 0;border-radius:0;background:var(--soft);color:var(--on)}
+#contact p{font:400 1.125rem/1.6 var(--font);color:var(--on)}
+footer{margin-top:0;border-radius:0;background:var(--primary);padding:var(--sp7) var(--gut) var(--sp6);font-weight:400}
+.fcols h4{font:500 .75rem var(--font);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.fcols a,.fcols span{font-size:.9375rem}
+/* mobile bottom bar */
+.bn{box-shadow:0 -1px 0 var(--ov);background:rgba(247,246,242,.96);backdrop-filter:saturate(1.4) blur(12px)}
+.bn a,.bn button{font:500 .6875rem var(--font);letter-spacing:.02em}
+/* cart panel */
+#order h2{font:500 1.75rem/1.1 var(--display)!important}
+.panel{background:var(--s1);border-radius:0 0 16px 16px;box-shadow:0 12px 32px rgba(0,0,0,.08)}
+#copy{border-radius:999px;font-weight:500}
+/* motion */
+.rvl{opacity:0;transform:translateY(16px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.rvl.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rvl{opacity:1;transform:none}}
+@media(max-width:839px){.col .head{padding-right:56px}.hero2 .lede{max-width:none}}
 </style></head><body>
 <div class="intro" id="intro" aria-hidden="true"><div class="disc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49.5" pathLength="314"/></svg><img id="il" alt="" src="__SYM__"></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -316,7 +429,7 @@ body.wl .va{display:none}
 <nav class="panel" id="menu" aria-label="Main menu" aria-hidden="true"><div class="mv-vis" aria-hidden="true"></div><div class="mv-main"><div class="mv-top"><img class="mv-logo" alt="Herde Clothing"><button class="mv-x" type="button" aria-label="Close menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><ul class="mv-list"><li style="--i:0"><a href="#top"><span class="n">01</span><span class="t">Home</span><svg class="ar" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li><li style="--i:1"><a href="#collections"><span class="n">02</span><span class="t">Collections</span><svg class="ar" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li><li style="--i:2"><a href="#new"><span class="n">03</span><span class="t">New Arrivals</span><svg class="ar" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li><li style="--i:3"><a href="#her"><span class="n">04</span><span class="t">Kids</span><svg class="ar" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li><li style="--i:4"><a href="#contact"><span class="n">05</span><span class="t">About Us</span><svg class="ar" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li></ul><div class="mv-sec"><a href="#order" id="mo">My order</a><a href="#occ">Occasion wear</a></div><a class="mv-promo" href="#occ"><span class="pi"><img alt=""></span><span class="pt"><em>Kids collection</em><b>Little Style. Big Smiles.</b><u>Explore Collection <svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></u></span></a></div></nav>
 <div class="panel" id="sp"><input id="q" type="search" placeholder="Search" aria-label="Search dresses"></div><div class="panel" id="order" aria-live="polite"><h2 style="font-size:1.8rem">My order</h2><ul id="list"></ul><p id="total">Your bag is empty.</p><button id="copy" hidden>Copy my order</button></div></header>
 <div class="gl" id="top"></div>
-<section class="hero2"><div class="w"><div class="col"><h1>Festive<br><em>collection</em></h1></div><div class="stage"></div><a class="cta" href="#new">Shop now</a></div><svg class="hthread" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90C140 120 220 20 330 52S500 110 600 30" fill="none" stroke="#C9A24D" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg></section>
+<section class="hero2"><div class="w"><div class="col"><h1>Festive<br><em>collection</em></h1><p class="lede">Party dresses for girls in ivory, lilac, burgundy, blush and sage.</p></div><div class="stage"></div><a class="cta" href="#new">Shop now</a></div><svg class="hthread" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90C140 120 220 20 330 52S500 110 600 30" fill="none" stroke="#C9A24D" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg></section>
 <div class="mono" aria-hidden="true"><img src="__SYM__" alt=""><b>Herde Clothing</b><img src="__SYM__" alt=""><b>Herde Clothing</b><img src="__SYM__" alt=""><b>Herde Clothing</b><img src="__SYM__" alt=""><b>Herde Clothing</b></div>
 <nav class="cats w" aria-label="Collections"><a href="#new">New arrivals</a><a href="#occ">Occasion wear</a><a href="#her">For her</a></nav>
 <p class="none" id="nf">No dress found.</p>
@@ -331,7 +444,7 @@ function leave(){if(gone)return;gone=1;I.classList.add('done');playLogo();setTim
 I.onclick=leave;setTimeout(leave,7000);
 addEventListener('load',()=>setTimeout(leave,Math.max(0,1600-(performance.now()-t0))));
 
-const IMG=__IMG__;document.querySelectorAll('img[data-k]').forEach(i=>{i.src=IMG[i.dataset.k]});
+const IMG=__IMG__;document.querySelectorAll('img[data-k]').forEach(i=>{if(!i.closest('.hero2')){i.loading='lazy';i.decoding='async'}i.src=IMG[i.dataset.k]});
 (function(){const st=document.querySelector('.hero2 .stage');if(!st)return;const src=[...document.querySelectorAll('#new .rail article')].map(a=>({n:a.querySelector('h3').textContent,p:a.querySelector('p').textContent,s:a.querySelector('img').src}));if(!src.length)return;
 const w=st.closest('.w'),cta=w.querySelector('.cta'),cap=document.createElement('div');cap.className='cap';cap.innerHTML='<b></b><span></span>';const dots=document.createElement('div');dots.className='dots';src.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',src[i].n);b.onclick=()=>go(i,1);dots.appendChild(b)});
 const col=w.querySelector('.col');st.after(cap);cap.after(dots);let cur=-1,tm,busy=0;
@@ -595,6 +708,14 @@ document.addEventListener('keydown',function(e){
  if(e.key==='Tab'){var f=[].slice.call(m.querySelectorAll('a,button')).filter(function(x){return x.offsetParent!==null});if(!f.length)return;var a=f[0],z=f[f.length-1];
   if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
 });
+})();
+</script>
+<script>
+(function(){
+var t=document.querySelectorAll('.col .head,.col .rail,.shop .w,.tiles .w,.trust .w,#contact .w,.fcols');
+if(!('IntersectionObserver' in window)){return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+t.forEach(function(x){x.classList.add('rvl');io.observe(x)});
 })();
 </script>
 </body></html>'''
