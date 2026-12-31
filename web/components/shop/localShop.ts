@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+// Temporary local wishlist and bag, kept in the browser.
+// Step 5 moves the wishlist to Supabase and Step 7 moves the bag to a cookie.
+
+const WISH_KEY = "herde-wish";
+const BAG_KEY = "herde-bag";
+const EVENT = "herde-shop-change";
+
+export type BagItem = {
+  slug: string;
+  name: string;
+  size: string;
+  price: number;
+  qty: number;
+};
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" ? (value as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private mode: keep the change in memory for this page only.
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function readWish(): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  return readJson<Record<string, boolean>>(WISH_KEY, {});
+}
+
+export function readBag(): BagItem[] {
+  if (typeof window === "undefined") return [];
+  const value = readJson<BagItem[]>(BAG_KEY, []);
+  return Array.isArray(value) ? value : [];
+}
+
+export function toggleWish(slug: string) {
+  const wish = readWish();
+  if (wish[slug]) delete wish[slug];
+  else wish[slug] = true;
+  writeJson(WISH_KEY, wish);
+}
+
+export function addToBag(item: Omit<BagItem, "qty">) {
+  const bag = readBag();
+  const found = bag.find((row) => row.slug === item.slug && row.size === item.size);
+  if (found) found.qty += 1;
+  else bag.push({ ...item, qty: 1 });
+  writeJson(BAG_KEY, bag);
+}
+
+export function useWishlist(): Record<string, boolean> {
+  const [wish, setWish] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const update = () => setWish(readWish());
+    const first = window.setTimeout(update, 0);
+    window.addEventListener(EVENT, update);
+    window.addEventListener("storage", update);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener(EVENT, update);
+      window.removeEventListener("storage", update);
+    };
+  }, []);
+
+  return wish;
+}
+
+export function useShopCounts() {
+  const [counts, setCounts] = useState({ wish: 0, bag: 0 });
+
+  useEffect(() => {
+    const update = () => {
+      setCounts({
+        wish: Object.keys(readWish()).length,
+        bag: readBag().reduce((sum, row) => sum + row.qty, 0),
+      });
+    };
+    const first = window.setTimeout(update, 0);
+    window.addEventListener(EVENT, update);
+    window.addEventListener("storage", update);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener(EVENT, update);
+      window.removeEventListener("storage", update);
+    };
+  }, []);
+
+  return counts;
+}

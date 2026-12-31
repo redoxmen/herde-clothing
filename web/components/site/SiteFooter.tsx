@@ -14,9 +14,9 @@ const COLUMNS: { title: string; links: [label: string, href: string][] }[] = [
   {
     title: "Help",
     links: [
+      ["Order or ask us", "/contact"],
       ["Shipping", "/shipping"],
       ["Returns", "/returns"],
-      ["Contact", "/contact"],
     ],
   },
   {
@@ -41,15 +41,6 @@ export default function SiteFooter() {
   return (
     <footer>
       <div className="fwrap">
-        <Link href="/" className="fsig" aria-label="Herde Clothing home">
-          <Image
-            src="/herde-script.png"
-            alt="Herde Clothing"
-            width={297}
-            height={64}
-          />
-        </Link>
-
         <div className="fcols">
           {COLUMNS.map((col) => (
             <div key={col.title}>
@@ -62,6 +53,15 @@ export default function SiteFooter() {
             </div>
           ))}
         </div>
+
+        <Link href="/" className="fsig" aria-label="Herde Clothing home">
+          <Image
+            src="/herde-script.png"
+            alt="Herde Clothing"
+            width={297}
+            height={64}
+          />
+        </Link>
 
         <p className="fnote">© 2026 Herde Clothing</p>
       </div>

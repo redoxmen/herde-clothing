@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { useShopCounts } from "@/components/shop/localShop";
 import {
   ArrowIcon,
   BagIcon,
@@ -21,14 +22,10 @@ const MENU_LINKS = [
   { no: "05", label: "About Us", href: "/about", photo: "/photos/sage-peter-pan-collar-dress.webp" },
 ];
 
-// Bag and wishlist counts arrive in later steps. Until then they show 0.
-const BAG_COUNT = 0;
-const WISHLIST_COUNT = 0;
-
 export default function SiteChrome() {
   const pathname = usePathname();
+  const counts = useShopCounts();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [slim, setSlim] = useState(false);
   const [photo, setPhoto] = useState(MENU_LINKS[0].photo);
   const menuRef = useRef<HTMLElement>(null);
@@ -47,6 +44,16 @@ export default function SiteChrome() {
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // The bottom bar Search button asks the header search box to take focus.
+  useEffect(() => {
+    const focusSearch = () => {
+      setSlim(false);
+      window.setTimeout(() => searchInputRef.current?.focus(), 50);
+    };
+    window.addEventListener("herde-focus-search", focusSearch);
+    return () => window.removeEventListener("herde-focus-search", focusSearch);
   }, []);
 
   // While the menu is open: lock page scroll, close on Escape, focus the close button.
@@ -77,20 +84,12 @@ export default function SiteChrome() {
       menuRef.current.style.setProperty("--oy", `${rect.top + rect.height / 2}px`);
     }
     setPhoto(MENU_LINKS[0].photo);
-    setSearchOpen(false);
     setMenuOpen(true);
   };
 
   const closeMenu = (refocus = true) => {
     setMenuOpen(false);
     if (refocus) menuBtnRef.current?.focus();
-  };
-
-  const toggleSearch = () => {
-    const next = !searchOpen;
-    setSearchOpen(next);
-    setMenuOpen(false);
-    if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60);
   };
 
   const isActive = (href: string) =>
@@ -129,38 +128,29 @@ export default function SiteChrome() {
             />
           </Link>
 
-          <div className={searchOpen ? "searchcell open" : "searchcell"}>
-            {searchOpen && (
-              <form role="search" action="/search" method="get">
-                <input
-                  ref={searchInputRef}
-                  id="q"
-                  name="q"
-                  type="search"
-                  placeholder="Search dresses"
-                  aria-label="Search dresses"
-                  autoComplete="off"
-                />
-              </form>
-            )}
+          <div className="searchcell">
+            <form role="search" action="/search" method="get" className="sw">
+              <SearchIcon className="si" size={20} />
+              <input
+                ref={searchInputRef}
+                id="q"
+                name="q"
+                type="search"
+                placeholder="Search for dresses"
+                aria-label="Search for dresses"
+                autoComplete="off"
+              />
+            </form>
           </div>
 
           <div className="ricons">
-            <button
-              type="button"
-              aria-expanded={searchOpen}
-              aria-label="Search"
-              onClick={toggleSearch}
-            >
-              <SearchIcon />
-            </button>
             <Link className="ib" href="/wishlist" aria-label="Wishlist">
               <HeartIcon />
-              <span className="bd">{WISHLIST_COUNT}</span>
+              {counts.wish > 0 && <span className="bd">{counts.wish}</span>}
             </Link>
             <Link className="ib" href="/bag" aria-label="Bag">
               <BagIcon />
-              <span className="bd">{BAG_COUNT}</span>
+              {counts.bag > 0 && <span className="bd">{counts.bag}</span>}
             </Link>
           </div>
         </div>
