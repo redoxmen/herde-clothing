@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import Splash from "@/components/loading/Splash";
 import BottomBar from "@/components/site/BottomBar";
 import SiteChrome from "@/components/site/SiteChrome";
@@ -20,10 +21,14 @@ export default function SiteLayout({
           New: the festive collection is here 🎉 <Link href="/#new">Shop now</Link>
         </p>
       </div>
-      <SiteChrome />
+      <Suspense>
+        <SiteChrome />
+      </Suspense>
       <main id="main">{children}</main>
       <SiteFooter />
-      <BottomBar />
+      <Suspense>
+        <BottomBar />
+      </Suspense>
     </>
   );
 }

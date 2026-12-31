@@ -14,6 +14,8 @@ export type Product = {
   image: string;
   sizes: string[];
   isNew: boolean;
+  createdAt: string;
+  collections: string[];
 };
 
 export type HeroItem = {
@@ -100,6 +102,9 @@ export async function getHomeData(): Promise<HomeData> {
     const images = asArray<ImageRow>(row.product_images);
     const variants = sortVariants(asArray<VariantRow>(row.product_variants));
     const path = firstImage(images) ?? `${row.slug}.webp`;
+    const collections = asArray<{ collections: { slug: string } | null }>(row.product_collections)
+      .map((link) => link.collections?.slug)
+      .filter((s): s is string => Boolean(s));
     return {
       slug: row.slug,
       name: row.name,
@@ -107,6 +112,8 @@ export async function getHomeData(): Promise<HomeData> {
       image: publicUrl(path),
       sizes: variants.map((v) => v.size_label),
       isNew: row.is_new,
+      createdAt: row.created_at,
+      collections,
     };
   });
 
@@ -182,4 +189,92 @@ function slugToSectionId(slug: string): "new" | "occ" | "her" {
   if (slug === "occasion-wear") return "occ";
   if (slug === "for-her") return "her";
   return "new";
+}
+
+export type CollectionSummary = {
+  slug: string;
+  title: string;
+  description: string | null;
+  image: string;
+  count: number;
+};
+
+export type BrowseFilters = {
+  collection?: string;
+  size?: string;
+  sort?: "new" | "price-asc" | "price-desc";
+  min?: number;
+  max?: number;
+  q?: string;
+};
+
+async function fetchAllProducts(): Promise<Product[]> {
+  const data = await getHomeData();
+  return data.products;
+}
+
+export async function getCollections(): Promise<CollectionSummary[]> {
+  const supabase = await createClient();
+  const [{ data: collections }, { data: products }] = await Promise.all([
+    supabase.from("collections").select("slug, title, description, image_path, position, is_active").eq("is_active", true).order("position"),
+    supabase.from("products").select("slug, product_collections(collections(slug))").eq("is_active", true),
+  ]);
+
+  const countByCollection = new Map<string, number>();
+  for (const row of (products ?? []) as Array<{ product_collections: { collections: { slug: string } | null }[] | null }>) {
+    for (const link of row.product_collections ?? []) {
+      const slug = link.collections?.slug;
+      if (slug) countByCollection.set(slug, (countByCollection.get(slug) ?? 0) + 1);
+    }
+  }
+
+  return (collections ?? []).map((c) => ({
+    slug: c.slug,
+    title: c.title,
+    description: c.description,
+    image: publicUrl(c.image_path ?? `${c.slug}.webp`),
+    count: countByCollection.get(c.slug) ?? 0,
+  }));
+}
+
+export async function getCollection(slug: string): Promise<{ collection: CollectionSummary; products: Product[] } | null> {
+  const collections = await getCollections();
+  const collection = collections.find((c) => c.slug === slug);
+  if (!collection) return null;
+  const products = (await fetchAllProducts()).filter((p) => p.collections.includes(slug));
+  return { collection, products: sortProducts(products, "new") };
+}
+
+export async function getBrowseProducts(filters: BrowseFilters = {}): Promise<Product[]> {
+  let products = await fetchAllProducts();
+
+  if (filters.collection) {
+    products = products.filter((p) => p.collections.includes(filters.collection!));
+  }
+  if (filters.size) {
+    products = products.filter((p) => p.sizes.includes(filters.size!));
+  }
+  if (filters.q) {
+    const q = filters.q.toLowerCase();
+    products = products.filter((p) => p.name.toLowerCase().includes(q));
+  }
+  if (typeof filters.min === "number") {
+    products = products.filter((p) => p.price >= filters.min!);
+  }
+  if (typeof filters.max === "number") {
+    products = products.filter((p) => p.price <= filters.max!);
+  }
+
+  return sortProducts(products, filters.sort ?? "new");
+}
+
+export async function searchProducts(query: string): Promise<Product[]> {
+  return getBrowseProducts({ q: query });
+}
+
+function sortProducts(products: Product[], sort: BrowseFilters["sort"]): Product[] {
+  const list = [...products];
+  if (sort === "price-asc") return list.sort((a, b) => a.price - b.price);
+  if (sort === "price-desc") return list.sort((a, b) => b.price - a.price);
+  return list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
