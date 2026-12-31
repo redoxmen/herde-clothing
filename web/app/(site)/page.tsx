@@ -1,15 +1,19 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import HeroCarousel from "@/components/home/HeroCarousel";
 import HomeSections from "@/components/home/HomeSections";
 import NameStrip from "@/components/site/NameStrip";
-import { PRODUCTS, inr } from "@/lib/products";
+import { getHomeData } from "@/lib/catalog";
 
-export default function HomePage() {
-  const heroItems = PRODUCTS.slice(0, 8).map((p) => ({
-    name: p.name,
-    price: inr(p.price),
-    image: p.image,
-  }));
+export default async function HomePage() {
+  await connection();
+  const data = await getHomeData();
+
+  const contactLines = [
+    data.contact.whatsapp ? `WhatsApp: ${data.contact.whatsapp}` : "WhatsApp: your number",
+    data.contact.instagram ? `Instagram: ${data.contact.instagram}` : "Instagram: your page name",
+    data.contact.email ? `Email: ${data.contact.email}` : "",
+  ].filter(Boolean);
 
   return (
     <>
@@ -25,7 +29,7 @@ export default function HomePage() {
               Party dresses for girls in ivory, lilac, burgundy, blush and sage.
             </p>
           </div>
-          <HeroCarousel items={heroItems} />
+          <HeroCarousel items={data.heroItems} />
           <Link className="cta" href="/#new">
             Shop now
           </Link>
@@ -34,15 +38,18 @@ export default function HomePage() {
 
       <NameStrip />
 
-      <HomeSections />
+      <HomeSections data={data} />
 
       <section id="contact">
         <div className="w">
           <h2>Order or ask us</h2>
           <p>
-            WhatsApp: your number
-            <br />
-            Instagram: your page name
+            {contactLines.map((line, i) => (
+              <span key={line}>
+                {i > 0 ? <br /> : null}
+                {line}
+              </span>
+            ))}
           </p>
         </div>
       </section>

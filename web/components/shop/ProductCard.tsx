@@ -4,7 +4,10 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { addToBag, toggleWish, useWishlist } from "@/components/shop/localShop";
 import { HeartIcon } from "@/components/site/icons";
-import { SIZES, inr, type Product } from "@/lib/products";
+import type { Product } from "@/lib/catalog";
+import { inr } from "@/lib/format";
+
+const DEFAULT_SIZES = ["1–2 years", "2–3 years", "3–4 years", "4–5 years"];
 
 type ProductCardProps = {
   product: Product;
@@ -13,7 +16,8 @@ type ProductCardProps = {
 
 // Dress card: photo, heart, NEW tag, name, price, size, Add button.
 export default function ProductCard({ product, isNew = false }: ProductCardProps) {
-  const [size, setSize] = useState(SIZES[0]);
+  const sizes = product.sizes.length > 0 ? product.sizes : DEFAULT_SIZES;
+  const [size, setSize] = useState(sizes[0]);
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<number | null>(null);
   const wish = useWishlist();
@@ -57,7 +61,7 @@ export default function ProductCard({ product, isNew = false }: ProductCardProps
       <label>
         Size{" "}
         <select value={size} onChange={(e) => setSize(e.target.value)}>
-          {SIZES.map((s) => (
+          {sizes.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>

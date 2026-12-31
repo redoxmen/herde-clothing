@@ -3,19 +3,7 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import ProductCard from "@/components/shop/ProductCard";
-import { HOME_SECTIONS, HOME_TILES, PRODUCTS } from "@/lib/products";
-
-const bySlug = new Map(PRODUCTS.map((p) => [p.slug, p]));
-
-// One circle per dress, in the same order as the cards, like apple-inspir.
-const STYLES = PRODUCTS.map((p) => {
-  const words = p.name.split(" ");
-  return {
-    q: words[0].toLowerCase(),
-    label: words.slice(0, 2).join(" "),
-    image: p.image,
-  };
-});
+import type { HomeData } from "@/lib/catalog";
 
 function TrustIcon({ paths }: { paths: string[] }) {
   return (
@@ -43,28 +31,30 @@ const TRUST = [
 ];
 
 // Shop by style, promo tiles, trust strip, and the three dress rails.
-export default function HomeSections() {
+export default function HomeSections({ data }: { data: HomeData }) {
   const [activeStyle, setActiveStyle] = useState(0);
   const [query, setQuery] = useState("");
   const [openAll, setOpenAll] = useState<Record<string, boolean>>({});
 
+  const bySlug = useMemo(() => new Map(data.products.map((p) => [p.slug, p])), [data.products]);
+
   const visibleSections = useMemo(
     () =>
-      HOME_SECTIONS.map((section) => ({
+      data.sections.map((section) => ({
         ...section,
         products: section.slugs
           .map((slug) => bySlug.get(slug))
           .filter((p): p is NonNullable<typeof p> => Boolean(p))
           .filter((p) => p.name.toLowerCase().includes(query)),
       })),
-    [query],
+    [data.sections, bySlug, query],
   );
 
   const anyVisible = visibleSections.some((s) => s.products.length > 0);
 
   const pickStyle = (index: number) => {
     setActiveStyle(index);
-    const q = index === 0 ? "" : STYLES[index - 1].q;
+    const q = index === 0 ? "" : data.styles[index - 1].q;
     setQuery(q);
     if (q) document.getElementById("new")?.scrollIntoView();
   };
@@ -87,7 +77,7 @@ export default function HomeSections() {
               <i>All dresses</i>
             </button>
 
-            {STYLES.map((style, i) => (
+            {data.styles.map((style, i) => (
               <button
                 key={`${style.q}-${i}`}
                 type="button"
@@ -106,14 +96,14 @@ export default function HomeSections() {
 
       <section className="tiles" aria-label="Collections">
         <div className="w">
-          {HOME_TILES.map((tile) => (
-            <a className="tile" key={tile.href} href={tile.href} style={{ background: tile.bg }}>
+          {data.tiles.map((tile) => (
+            <a className="tile" key={tile.href + tile.title} href={tile.href} style={{ background: tile.bg }}>
               <span>
                 <b>{tile.title}</b>
                 <em>Shop now</em>
               </span>
               <Image
-                src={bySlug.get(tile.slug)?.image ?? ""}
+                src={tile.image}
                 alt=""
                 width={376}
                 height={509}
