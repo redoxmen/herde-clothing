@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "@/lib/database.types";
 
 // Supabase client for Server Components, Server Actions, and Route Handlers.
 // Reads the visitor's session from cookies. Access rules (RLS) apply.
@@ -11,7 +12,7 @@ export async function createClient() {
     throw new Error("Missing Supabase settings (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY).");
   }
 
-  return createServerClient(url, key, {
+  return createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
