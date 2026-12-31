@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import { readBag } from "@/lib/cart";
-import { getHomeData } from "@/lib/catalog";
 import { getAddresses } from "@/lib/account";
 import { inr } from "@/lib/format";
 
