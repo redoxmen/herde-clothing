@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getWishlistStatusAction, toggleWishlistDbAction } from "@/app/(site)/actions/wishlist";
 
 // Temporary local wishlist and bag, kept in the browser.
 // Step 5 moves the wishlist to Supabase and Step 7 moves the bag to a cookie.
@@ -50,9 +51,11 @@ export function readBag(): BagItem[] {
 
 export function toggleWish(slug: string) {
   const wish = readWish();
+  const adding = !wish[slug];
   if (wish[slug]) delete wish[slug];
   else wish[slug] = true;
   writeJson(WISH_KEY, wish);
+  void toggleWishlistDbAction(slug, adding).catch(() => {});
 }
 
 export function addToBag(item: Omit<BagItem, "qty"> & { qty?: number }) {
@@ -70,6 +73,16 @@ export function useWishlist(): Record<string, boolean> {
   useEffect(() => {
     const update = () => setWish(readWish());
     const first = window.setTimeout(update, 0);
+    getWishlistStatusAction()
+      .then((res) => {
+        if (res.signedIn) {
+          const record: Record<string, boolean> = {};
+          for (const s of res.slugs) record[s] = true;
+          writeJson(WISH_KEY, record);
+          setWish(record);
+        }
+      })
+      .catch(() => {});
     window.addEventListener(EVENT, update);
     window.addEventListener("storage", update);
     return () => {
