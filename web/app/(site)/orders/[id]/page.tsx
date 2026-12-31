@@ -1,0 +1,70 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getOrder } from "@/lib/account";
+import { inr } from "@/lib/format";
+
+const STEPS = ["pending_payment", "paid", "packed", "shipped", "delivered"];
+
+export default async function OrderPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await connection();
+  const { id } = await params;
+  const result = await getOrder(id);
+  if (!result) notFound();
+  const { order, items } = result;
+
+  const currentIndex = Math.max(0, STEPS.indexOf(order.status === "cancelled" ? "pending_payment" : order.status));
+
+  return (
+    <section className="col">
+      <div className="w head">
+        <h2>Order {order.order_no}</h2>
+      </div>
+      <div className="w" style={{ display: "grid", gap: "16px" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          {STEPS.map((step, i) => (
+            <span key={step} style={{ padding: "4px 10px", borderRadius: "999px", background: i <= currentIndex ? "#00450E" : "#eee", color: i <= currentIndex ? "#fff" : "#666", fontSize: "0.85rem" }}>
+              {step.replace(/_/g, " ")}
+            </span>
+          ))}
+        </div>
+
+        {order.status === "pending_payment" ? (
+          <p style={{ color: "#b00020" }}>Payment is pending. Pay now will be available once payment is set up.</p>
+        ) : null}
+
+        {order.tracking_no ? <p>Tracking: {order.tracking_no}</p> : null}
+
+        <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
+          <h3 style={{ marginTop: 0 }}>Items</h3>
+          {items.map((item: { id: string; name: string; size_label: string; qty: number; unit_price: number }) => (
+            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: "8px", padding: "6px 0", borderBottom: "1px solid #eee" }}>
+              <span>{item.name} · {item.size_label} × {item.qty}</span>
+              <span>{inr(item.unit_price * item.qty)}</span>
+            </div>
+          ))}
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px" }}>
+            <strong>Total</strong>
+            <strong>{inr(order.total)}</strong>
+          </div>
+        </div>
+
+        <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
+          <h3 style={{ marginTop: 0 }}>Delivery address</h3>
+          <p style={{ margin: 0 }}>
+            {order.ship_name}, {order.ship_phone}
+            <br />
+            {order.ship_line1}{order.ship_line2 ? `, ${order.ship_line2}` : ""}
+            <br />
+            {order.ship_city}, {order.ship_state} {order.ship_pincode}
+          </p>
+        </div>
+
+        {order.admin_note ? <p style={{ color: "#666" }}>Note: {order.admin_note}</p> : null}
+      </div>
+    </section>
+  );
+}
