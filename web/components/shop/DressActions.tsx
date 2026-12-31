@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { addToBag, toggleWish, useWishlist } from "@/components/shop/localShop";
+import { addToBagAction } from "@/app/(site)/bag/actions";
 import { HeartIcon } from "@/components/site/icons";
 import type { ProductDetail } from "@/lib/catalog";
 import { inr } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function DressActions({ product }: { product: ProductDetail }) {
   const handleAdd = () => {
     if (!inStock) return;
     addToBag({ slug: product.slug, name: product.name, size, price: product.price, qty });
+    void addToBagAction(product.slug, size).catch(() => {});
     setAdded(true);
     if (addedTimer.current) window.clearTimeout(addedTimer.current);
     addedTimer.current = window.setTimeout(() => setAdded(false), 1200);

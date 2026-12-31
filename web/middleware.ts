@@ -21,7 +21,16 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+  const protectedPath = path === "/account" || path.startsWith("/account/") || path === "/orders" || path.startsWith("/orders/") || path === "/checkout";
+  if (protectedPath && !user) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", path);
+    return NextResponse.redirect(loginUrl);
+  }
+
   return response;
 }
 
