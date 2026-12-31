@@ -55,11 +55,12 @@ export function toggleWish(slug: string) {
   writeJson(WISH_KEY, wish);
 }
 
-export function addToBag(item: Omit<BagItem, "qty">) {
+export function addToBag(item: Omit<BagItem, "qty"> & { qty?: number }) {
+  const qty = item.qty && item.qty > 0 ? item.qty : 1;
   const bag = readBag();
   const found = bag.find((row) => row.slug === item.slug && row.size === item.size);
-  if (found) found.qty += 1;
-  else bag.push({ ...item, qty: 1 });
+  if (found) found.qty += qty;
+  else bag.push({ ...item, qty });
   writeJson(BAG_KEY, bag);
 }
 

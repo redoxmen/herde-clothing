@@ -70,7 +70,7 @@ where not exists (
 
 -- Four sizes per dress. Stock starts at 0.
 insert into public.product_variants (product_id, size_label, stock, position)
-select p.id, s.size_label, 0, s.position
+select p.id, s.size_label, 5, s.position
 from public.products p
 cross join (
   values

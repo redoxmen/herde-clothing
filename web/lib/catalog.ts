@@ -278,3 +278,89 @@ function sortProducts(products: Product[], sort: BrowseFilters["sort"]): Product
   if (sort === "price-desc") return list.sort((a, b) => b.price - a.price);
   return list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
+
+export type ProductImage = {
+  url: string;
+  alt: string | null;
+  position: number;
+};
+
+export type ProductVariant = {
+  size: string;
+  stock: number;
+  position: number;
+};
+
+export type ProductDetail = Product & {
+  description: string | null;
+  comparePrice: number | null;
+  images: ProductImage[];
+  variants: ProductVariant[];
+};
+
+export async function getProduct(slug: string): Promise<ProductDetail | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("slug, name, description, price, compare_price, is_new, is_active, created_at, product_images(storage_path, alt, position), product_variants(size_label, stock, position), product_collections(collections(slug))")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  const row = data as {
+    slug: string;
+    name: string;
+    description: string | null;
+    price: number;
+    compare_price: number | null;
+    is_new: boolean;
+    created_at: string;
+    product_images: { storage_path: string; alt: string | null; position: number }[] | null;
+    product_variants: { size_label: string; stock: number; position: number }[] | null;
+    product_collections: { collections: { slug: string } | null }[] | null;
+  };
+
+  const images = (row.product_images ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((img) => ({ url: publicUrl(img.storage_path), alt: img.alt, position: img.position }));
+
+  const variants = (row.product_variants ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((v) => ({ size: v.size_label, stock: v.stock, position: v.position }));
+
+  const collections = (row.product_collections ?? [])
+    .map((link) => link.collections?.slug)
+    .filter((s): s is string => Boolean(s));
+
+  const firstPath = images[0]?.url ?? publicUrl(`${row.slug}.webp`);
+
+  return {
+    slug: row.slug,
+    name: row.name,
+    price: row.price,
+    image: firstPath,
+    sizes: variants.map((v) => v.size),
+    isNew: row.is_new,
+    createdAt: row.created_at,
+    collections,
+    description: row.description,
+    comparePrice: row.compare_price,
+    images: images.length ? images : [{ url: publicUrl(`${row.slug}.webp`), alt: row.name, position: 0 }],
+    variants,
+  };
+}
+
+export async function getRelatedProducts(slug: string, limit = 4): Promise<Product[]> {
+  const product = await getProduct(slug);
+  const all = await fetchAllProducts();
+  if (!product) return all.filter((p) => p.slug !== slug).slice(0, limit);
+  const related = all.filter(
+    (p) => p.slug !== slug && p.collections.some((c) => product.collections.includes(c)),
+  );
+  const list = related.length ? related : all.filter((p) => p.slug !== slug);
+  return list.slice(0, limit);
+}
