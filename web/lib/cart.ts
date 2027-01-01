@@ -61,6 +61,21 @@ export async function removeFromBag(slug: string, size: string) {
   await writeBag(bag.filter((row) => !(row.slug === slug && row.size === size)));
 }
 
-export async function clearBag() {
-  await writeBag([]);
+// Takes some items out of the bag. Items that are not listed stay in the bag.
+export async function removeBagItems(items: { slug: string; size: string; qty: number }[]) {
+  if (items.length === 0) return;
+  const bag = await readBag();
+  let changed = false;
+  const next: BagItem[] = [];
+  for (const row of bag) {
+    const match = items.find((i) => i.slug === row.slug && i.size === row.size);
+    if (!match) {
+      next.push(row);
+      continue;
+    }
+    changed = true;
+    const left = row.qty - match.qty;
+    if (left > 0) next.push({ ...row, qty: left });
+  }
+  if (changed) await writeBag(next);
 }

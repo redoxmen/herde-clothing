@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "admin_note": string | null,"coupon_code": string | null,"created_at": string,"delivery_fee": number,"discount": number,"guest_email": string | null,"guest_phone": string | null,"id": string,"order_no": string,"ship_city": string,"ship_line1": string,"ship_line2": string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status": string,"subtotal": number,"total": number,"tracking_no": string | null,"updated_at": string,"user_id": string | null
+                    "admin_note": string | null,"coupon_code": string | null,"created_at": string,"delivery_fee": number,"discount": number,"guest_email": string | null,"guest_phone": string | null,"id": string,"needs_review": boolean,"order_no": string,"ship_city": string,"ship_line1": string,"ship_line2": string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status": string,"subtotal": number,"total": number,"tracking_no": string | null,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"order_no"?: string,"ship_city": string,"ship_line1": string,"ship_line2"?: string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status"?: string,"subtotal": number,"total": number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"needs_review"?: boolean,"order_no"?: string,"ship_city": string,"ship_line1": string,"ship_line2"?: string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status"?: string,"subtotal": number,"total": number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"order_no"?: string,"ship_city"?: string,"ship_line1"?: string,"ship_line2"?: string | null,"ship_name"?: string,"ship_phone"?: string,"ship_pincode"?: string,"ship_state"?: string,"status"?: string,"subtotal"?: number,"total"?: number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"needs_review"?: boolean,"order_no"?: string,"ship_city"?: string,"ship_line1"?: string,"ship_line2"?: string | null,"ship_name"?: string,"ship_phone"?: string,"ship_pincode"?: string,"ship_state"?: string,"status"?: string,"subtotal"?: number,"total"?: number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -357,13 +357,16 @@ isOneToOne: false
 { Args: { "p_order_id": string }; Returns: boolean
                            },
 "confirm_order_stock":
-{ Args: { "p_order_id": string }; Returns: undefined
+{ Args: { "p_order_id": string }; Returns: string
                            },
 "hold_stock":
 { Args: { "p_minutes"?: number,"p_order_id": string,"p_qty": number,"p_variant_id": string }; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mark_order_paid":
+{ Args: { "p_order_id": string }; Returns: string
                            }
           }
           Enums: {

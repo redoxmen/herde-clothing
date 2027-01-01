@@ -2,12 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { clearBag } from "@/lib/cart";
 import {
   startPaymentForBag,
   startPaymentForOrder,
   markOrderPaid,
   settleOrderFromRazorpay,
+  removeOrderItemsFromBag,
 } from "@/lib/orders";
 import { fetchPayment, verifyCheckoutSignature } from "@/lib/razorpay";
 
@@ -71,7 +71,8 @@ export async function verifyPaymentAction(
     }
 
     await markOrderPaid(orderId, live.id, razorpayOrderId, live.method ?? null);
-    await clearBag();
+    // Only the items of this order leave the bag. Other items stay.
+    await removeOrderItemsFromBag(orderId);
     return { ok: true };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not confirm payment." };
@@ -96,7 +97,7 @@ export async function recheckPaymentAction(orderId: string): Promise<{ status: s
 
     const result = await settleOrderFromRazorpay(orderId);
     if (result.status === "paid") {
-      await clearBag();
+      if (result.justPaid) await removeOrderItemsFromBag(orderId);
       return { status: "paid" };
     }
     if (result.status === "cancelled") {

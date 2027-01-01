@@ -80,7 +80,11 @@ export default async function OrderPage({
           </p>
         </div>
 
-        {order.admin_note ? <p style={{ color: "#666" }}>Note: {order.admin_note}</p> : null}
+        {order.needs_review ? (
+          <p style={{ color: "#666" }}>We have your payment. Our team will contact you about this order.</p>
+        ) : order.admin_note ? (
+          <p style={{ color: "#666" }}>Note: {order.admin_note}</p>
+        ) : null}
       </div>
     </section>
   );

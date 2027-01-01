@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readBag } from "@/lib/cart";
+import { readBag, removeBagItems } from "@/lib/cart";
 import { createRazorpayOrder, fetchOrderPayments, razorpayKeyId } from "@/lib/razorpay";
 
 export type PaymentSession = {
@@ -200,8 +200,15 @@ export async function startPaymentForOrder(userId: string, email: string, orderI
   };
 }
 
-// Marks an order paid once, drops stock, and clears the holds.
-export async function markOrderPaid(orderId: string, razorpayPaymentId: string, razorpayOrderId: string, method: string | null) {
+// Marks an order paid once, drops stock, and clears the holds. The database
+// does the status change and the stock change in one step. Returns "paid",
+// "needs_review" (stock is short), "already_paid", or "missing".
+export async function markOrderPaid(
+  orderId: string,
+  razorpayPaymentId: string,
+  razorpayOrderId: string,
+  method: string | null,
+): Promise<string> {
   const admin = createAdminClient();
 
   await admin
@@ -209,25 +216,40 @@ export async function markOrderPaid(orderId: string, razorpayPaymentId: string, 
     .update({ status: "captured", razorpay_payment_id: razorpayPaymentId, method })
     .eq("razorpay_order_id", razorpayOrderId);
 
-  // Only one caller can move the order out of pending_payment.
-  const { data: updated } = await admin
-    .from("orders")
-    .update({ status: "paid" })
-    .eq("id", orderId)
-    .eq("status", "pending_payment")
-    .select("id");
-  if (!updated || updated.length === 0) return;
-
-  const { error } = await admin.rpc("confirm_order_stock", { p_order_id: orderId });
+  const { data, error } = await admin.rpc("mark_order_paid", { p_order_id: orderId });
   if (error) throw new Error(error.message);
+  return (data as string | null) ?? "missing";
+}
+
+// Removes the items of a paid order from the bag. Other items in the bag stay.
+export async function removeOrderItemsFromBag(orderId: string) {
+  const admin = createAdminClient();
+  const { data: rows } = await admin
+    .from("order_items")
+    .select("qty, size_label, product_id")
+    .eq("order_id", orderId);
+  if (!rows || rows.length === 0) return;
+
+  const productIds = [...new Set(rows.map((r) => r.product_id).filter((v): v is string => Boolean(v)))];
+  if (productIds.length === 0) return;
+  const { data: products } = await admin.from("products").select("id, slug").in("id", productIds);
+  const slugById = new Map((products ?? []).map((p) => [p.id, p.slug]));
+
+  const items = rows
+    .map((r) => ({ slug: r.product_id ? (slugById.get(r.product_id) ?? "") : "", size: r.size_label, qty: r.qty }))
+    .filter((i) => i.slug !== "");
+  await removeBagItems(items);
 }
 
 // Asks Razorpay for the real payment state and settles the order from the answer.
-export async function settleOrderFromRazorpay(orderId: string): Promise<{ status: string }> {
+// A cancelled order is checked too, so a late payment is recorded, not lost.
+export async function settleOrderFromRazorpay(
+  orderId: string,
+): Promise<{ status: string; justPaid?: boolean; needsReview?: boolean }> {
   const admin = createAdminClient();
   const { data: order } = await admin.from("orders").select("id, status").eq("id", orderId).maybeSingle();
   if (!order) return { status: "missing" };
-  if (order.status !== "pending_payment") return { status: order.status };
+  if (order.status !== "pending_payment" && order.status !== "cancelled") return { status: order.status };
 
   const { data: payments } = await admin
     .from("payments")
@@ -240,15 +262,19 @@ export async function settleOrderFromRazorpay(orderId: string): Promise<{ status
       (p) => p.status === "captured" && p.amount === row.amount * 100 && p.order_id === row.razorpay_order_id,
     );
     if (captured) {
-      await markOrderPaid(orderId, captured.id, row.razorpay_order_id, captured.method ?? null);
-      return { status: "paid" };
+      const result = await markOrderPaid(orderId, captured.id, row.razorpay_order_id, captured.method ?? null);
+      if (result === "paid" || result === "needs_review") {
+        return { status: "paid", justPaid: true, needsReview: result === "needs_review" };
+      }
+      if (result === "already_paid") return { status: "paid", justPaid: false };
     }
   }
-  return { status: "pending" };
+  return { status: order.status === "cancelled" ? "cancelled" : "pending_payment" };
 }
 
 // The 10-minute job: settle old pending orders from Razorpay, or cancel them
-// after their holds have expired.
+// after their holds have expired. Recent cancelled orders are checked too, so
+// a payment that lands after a cancel is recorded.
 export async function reconcilePendingOrders() {
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
@@ -274,5 +300,18 @@ export async function reconcilePendingOrders() {
     if (!cancelError && wasCancelled === true) cancelled += 1;
   }
 
-  return { checked: orders?.length ?? 0, settled, cancelled };
+  let lateRecovered = 0;
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data: recentCancelled } = await admin
+    .from("orders")
+    .select("id")
+    .eq("status", "cancelled")
+    .gte("updated_at", since)
+    .limit(20);
+  for (const order of recentCancelled ?? []) {
+    const res = await settleOrderFromRazorpay(order.id);
+    if (res.justPaid) lateRecovered += 1;
+  }
+
+  return { checked: orders?.length ?? 0, settled, cancelled, lateRecovered };
 }
