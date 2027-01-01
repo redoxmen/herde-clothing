@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { addToBag, toggleWish, useWishlist } from "@/components/shop/localShop";
+import { notifyShopChange, toggleWish, useWishlist } from "@/components/shop/localShop";
 import { addToBagAction } from "@/app/(site)/bag/actions";
 import { HeartIcon } from "@/components/site/icons";
 import type { Product } from "@/lib/catalog";
@@ -25,8 +25,7 @@ export default function ProductCard({ product, isNew = false }: ProductCardProps
   const on = Boolean(wish[product.slug]);
 
   const handleAdd = () => {
-    addToBag({ slug: product.slug, name: product.name, size, price: product.price });
-    void addToBagAction(product.slug, size).catch(() => {});
+    void addToBagAction(product.slug, size, 1).then(notifyShopChange).catch(() => {});
     setAdded(true);
     if (addedTimer.current) window.clearTimeout(addedTimer.current);
     addedTimer.current = window.setTimeout(() => setAdded(false), 1200);

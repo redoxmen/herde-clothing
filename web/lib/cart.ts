@@ -31,15 +31,16 @@ export async function writeBag(items: BagItem[]) {
   });
 }
 
-export async function addToBagCookie(slug: string, size: string) {
+export async function addToBagCookie(slug: string, size: string, qty = 1) {
   const supabase = (await import("@/lib/supabase/server")).createClient;
   const client = await supabase();
   const { data: product } = await client.from("products").select("slug, name, price").eq("slug", slug).maybeSingle();
   if (!product) return;
+  const add = qty > 0 ? qty : 1;
   const bag = await readBag();
   const found = bag.find((row) => row.slug === slug && row.size === size);
-  if (found) found.qty += 1;
-  else bag.push({ slug: product.slug, name: product.name, size, price: product.price, qty: 1 });
+  if (found) found.qty += add;
+  else bag.push({ slug: product.slug, name: product.name, size, price: product.price, qty: add });
   await writeBag(bag);
 }
 

@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { getWishlistStatusAction, toggleWishlistDbAction } from "@/app/(site)/actions/wishlist";
 
-// Temporary local wishlist and bag, kept in the browser.
-// Step 5 moves the wishlist to Supabase and Step 7 moves the bag to a cookie.
+// Wishlist stays in the browser plus Supabase for signed-in users.
+// The bag lives in the server cookie "herde-bag"; the browser reads that cookie for counts.
 
 const WISH_KEY = "herde-wish";
 const BAG_KEY = "herde-bag";
@@ -43,10 +43,31 @@ export function readWish(): Record<string, boolean> {
   return readJson<Record<string, boolean>>(WISH_KEY, {});
 }
 
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const row = document.cookie.split("; ").find((part) => part.startsWith(`${name}=`));
+  if (!row) return null;
+  try {
+    return decodeURIComponent(row.slice(name.length + 1));
+  } catch {
+    return null;
+  }
+}
+
+export function notifyShopChange() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT));
+}
+
 export function readBag(): BagItem[] {
   if (typeof window === "undefined") return [];
-  const value = readJson<BagItem[]>(BAG_KEY, []);
-  return Array.isArray(value) ? value : [];
+  const raw = readCookie(BAG_KEY);
+  if (!raw) return [];
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? (value as BagItem[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export function toggleWish(slug: string) {
@@ -58,14 +79,6 @@ export function toggleWish(slug: string) {
   void toggleWishlistDbAction(slug, adding).catch(() => {});
 }
 
-export function addToBag(item: Omit<BagItem, "qty"> & { qty?: number }) {
-  const qty = item.qty && item.qty > 0 ? item.qty : 1;
-  const bag = readBag();
-  const found = bag.find((row) => row.slug === item.slug && row.size === item.size);
-  if (found) found.qty += qty;
-  else bag.push({ ...item, qty });
-  writeJson(BAG_KEY, bag);
-}
 
 export function useWishlist(): Record<string, boolean> {
   const [wish, setWish] = useState<Record<string, boolean>>({});
@@ -108,10 +121,12 @@ export function useShopCounts() {
     const first = window.setTimeout(update, 0);
     window.addEventListener(EVENT, update);
     window.addEventListener("storage", update);
+    window.addEventListener("focus", update);
     return () => {
       window.clearTimeout(first);
       window.removeEventListener(EVENT, update);
       window.removeEventListener("storage", update);
+      window.removeEventListener("focus", update);
     };
   }, []);
 

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { readBag } from "@/lib/cart";
 import { getHomeData } from "@/lib/catalog";
-import { updateBagQtyAction, removeFromBagAction } from "./actions";
+import BagItemControls from "@/components/shop/BagItemControls";
 import { inr } from "@/lib/format";
 
 export default async function BagPage() {
@@ -13,7 +13,7 @@ export default async function BagPage() {
   const bySlug = new Map(products.map((p) => [p.slug, p]));
 
   const deliveryFee = 0;
-  const subtotal = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const subtotal = bag.reduce((sum, item) => sum + (bySlug.get(item.slug)?.price ?? item.price) * item.qty, 0);
   const total = subtotal + deliveryFee;
 
   return (
@@ -34,15 +34,9 @@ export default async function BagPage() {
                     <Image src={product.image} alt={product.name} width={80} height={107} sizes="80px" style={{ borderRadius: "8px" }} />
                   ) : null}
                   <div>
-                    <strong>{item.name}</strong>
-                    <div style={{ color: "#666", fontSize: "0.9rem" }}>Size: {item.size} · {inr(item.price)}</div>
-                    <form action={updateBagQtyAction.bind(null, item.slug, item.size)} style={{ display: "inline-flex", gap: "4px", alignItems: "center", marginTop: "6px" }}>
-                      <input type="number" name="qty" min={0} defaultValue={item.qty} style={{ width: "60px", padding: "4px 8px" }} />
-                      <button type="submit" className="add" style={{ width: "auto", padding: "4px 10px" }}>Update</button>
-                    </form>
-                    <form action={removeFromBagAction.bind(null, item.slug, item.size)} style={{ display: "inline", marginLeft: "8px" }}>
-                      <button type="submit" style={{ background: "none", border: "none", color: "#b00020", cursor: "pointer" }}>Remove</button>
-                    </form>
+                    <strong>{product?.name ?? item.name}</strong>
+                    <div style={{ color: "#666", fontSize: "0.9rem" }}>Size: {item.size} · {inr(product?.price ?? item.price)}</div>
+                    <BagItemControls slug={item.slug} size={item.size} qty={item.qty} />
                   </div>
                 </div>
               );

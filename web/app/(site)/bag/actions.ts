@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { addToBagCookie, updateBagQty, removeFromBag } from "@/lib/cart";
 
-export async function addToBagAction(slug: string, size: string) {
-  await addToBagCookie(slug, size);
+export async function addToBagAction(slug: string, size: string, qty = 1) {
+  await addToBagCookie(slug, size, qty);
   revalidatePath("/");
   revalidatePath("/bag");
 }
 
-export async function updateBagQtyAction(slug: string, size: string, formData: FormData) {
-  const qty = Number(formData.get("qty")) || 0;
+export async function updateBagQtyAction(slug: string, size: string, qty: number) {
   await updateBagQty(slug, size, qty);
   revalidatePath("/bag");
   revalidatePath("/checkout");
