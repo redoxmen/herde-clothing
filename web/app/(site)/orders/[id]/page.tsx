@@ -1,22 +1,28 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getOrder } from "@/lib/account";
+import PayButton from "@/components/shop/PayButton";
+import ConfirmingPoller from "@/components/shop/ConfirmingPoller";
 import { inr } from "@/lib/format";
 
 const STEPS = ["pending_payment", "paid", "packed", "shipped", "delivered"];
 
 export default async function OrderPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ confirming?: string }>;
 }) {
   await connection();
   const { id } = await params;
+  const sp = await searchParams;
   const result = await getOrder(id);
   if (!result) notFound();
   const { order, items } = result;
 
   const currentIndex = Math.max(0, STEPS.indexOf(order.status === "cancelled" ? "pending_payment" : order.status));
+  const confirming = order.status === "pending_payment" && sp.confirming === "1";
 
   return (
     <section className="col">
@@ -24,6 +30,14 @@ export default async function OrderPage({
         <h2>Order {order.order_no}</h2>
       </div>
       <div className="w" style={{ display: "grid", gap: "16px" }}>
+        {confirming ? (
+          <div style={{ background: "#EEF5E8", padding: "12px 16px", borderRadius: "12px" }}>
+            <strong>Confirming your payment...</strong>
+            <p style={{ margin: "4px 0 0", color: "#666" }}>This page updates by itself in a few seconds.</p>
+            <ConfirmingPoller />
+          </div>
+        ) : null}
+
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           {STEPS.map((step, i) => (
             <span key={step} style={{ padding: "4px 10px", borderRadius: "999px", background: i <= currentIndex ? "#00450E" : "#eee", color: i <= currentIndex ? "#fff" : "#666", fontSize: "0.85rem" }}>
@@ -32,8 +46,11 @@ export default async function OrderPage({
           ))}
         </div>
 
-        {order.status === "pending_payment" ? (
-          <p style={{ color: "#b00020" }}>Payment is pending. Pay now will be available once payment is set up.</p>
+        {order.status === "pending_payment" && !confirming ? (
+          <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
+            <p style={{ marginTop: 0, color: "#b00020" }}>Payment is pending for this order.</p>
+            <PayButton orderId={order.id} label="Pay now" />
+          </div>
         ) : null}
 
         {order.tracking_no ? <p>Tracking: {order.tracking_no}</p> : null}

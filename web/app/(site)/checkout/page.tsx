@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { readBag } from "@/lib/cart";
 import { getAddresses } from "@/lib/account";
+import CheckoutPay from "@/components/shop/CheckoutPay";
 import { inr } from "@/lib/format";
 
 export default async function CheckoutPage() {
@@ -18,29 +19,7 @@ export default async function CheckoutPage() {
         <h2>Checkout</h2>
       </div>
       <div className="w" style={{ display: "grid", gap: "16px", gridTemplateColumns: "1fr" }}>
-        <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
-          <h3 style={{ marginTop: 0 }}>Delivery address</h3>
-          {addresses.length === 0 ? (
-            <p>
-              No saved address. <a href="/account/addresses" className="va">Add one</a>
-            </p>
-          ) : (
-            <div style={{ display: "grid", gap: "8px" }}>
-              {addresses.map((a: { id: string; full_name: string; line1: string; line2: string | null; city: string; state: string; pincode: string; phone: string; is_default: boolean }) => (
-                <label key={a.id} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
-                  <input type="radio" name="address" defaultChecked={a.is_default} />
-                  <span>
-                    <strong>{a.full_name}</strong> {a.is_default ? "(default)" : ""}
-                    <br />
-                    {a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state} {a.pincode}
-                    <br />
-                    {a.phone}
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+        <CheckoutPay addresses={addresses} />
 
         <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
           <h3 style={{ marginTop: 0 }}>Order summary</h3>
@@ -62,12 +41,6 @@ export default async function CheckoutPage() {
             <span>Total</span>
             <span>{inr(total)}</span>
           </div>
-          <button type="button" className="add" disabled style={{ marginTop: "12px", opacity: 0.6 }}>
-            Pay securely (coming next)
-          </button>
-          <p style={{ color: "#666", fontSize: "0.85rem", marginTop: "8px" }}>
-            Payment by UPI will be wired in the next step.
-          </p>
         </div>
       </div>
     </section>
