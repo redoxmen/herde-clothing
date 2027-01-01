@@ -23,28 +23,41 @@ type OrderRow = {
 // Stock is held for this many minutes while the customer pays.
 export const HOLD_MINUTES = 15;
 
-export async function startPaymentForBag(userId: string, email: string, addressId: string): Promise<PaymentSession> {
-  const bag = await readBag();
-  if (bag.length === 0) throw new Error("Your bag is empty.");
+// Details a guest enters at checkout. They are checked on the server.
+export type GuestDetails = {
+  full_name: string;
+  email: string;
+  phone: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  pincode: string;
+};
 
-  const admin = createAdminClient();
-  const { data: address } = await admin
-    .from("addresses")
-    .select("*")
-    .eq("id", addressId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!address) throw new Error("Please pick a valid delivery address.");
+type ShipTo = {
+  full_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+};
 
-  const orderItems: {
-    product_id: string;
-    variant_id: string;
-    name: string;
-    size_label: string;
-    unit_price: number;
-    qty: number;
-    image_path: string | null;
-  }[] = [];
+type OrderItemInsert = {
+  product_id: string;
+  variant_id: string;
+  name: string;
+  size_label: string;
+  unit_price: number;
+  qty: number;
+  image_path: string | null;
+};
+
+// Reads real prices and stock for the bag. The browser never sets a price.
+async function buildBagOrderItems(admin: ReturnType<typeof createAdminClient>, bag: Awaited<ReturnType<typeof readBag>>) {
+  const orderItems: OrderItemInsert[] = [];
   let subtotal = 0;
 
   for (const item of bag) {
@@ -85,6 +98,23 @@ export async function startPaymentForBag(userId: string, email: string, addressI
     });
   }
 
+  return { orderItems, subtotal };
+}
+
+// One path for signed-in and guest checkout: creates the order, holds stock,
+// and creates the Razorpay order for the exact amount.
+async function createOrderAndPayment(opts: {
+  bag: Awaited<ReturnType<typeof readBag>>;
+  ship: ShipTo;
+  userId: string | null;
+  email: string;
+  guestEmail?: string | null;
+  guestPhone?: string | null;
+}): Promise<PaymentSession> {
+  if (opts.bag.length === 0) throw new Error("Your bag is empty.");
+  const admin = createAdminClient();
+  const { orderItems, subtotal } = await buildBagOrderItems(admin, opts.bag);
+
   const deliveryFee = 0;
   const discount = 0;
   const total = subtotal + deliveryFee - discount;
@@ -92,19 +122,21 @@ export async function startPaymentForBag(userId: string, email: string, addressI
   const { data: order, error: orderError } = await admin
     .from("orders")
     .insert({
-      user_id: userId,
+      user_id: opts.userId,
+      guest_email: opts.guestEmail ?? null,
+      guest_phone: opts.guestPhone ?? null,
       status: "pending_payment",
       subtotal,
       delivery_fee: deliveryFee,
       discount,
       total,
-      ship_name: address.full_name,
-      ship_phone: address.phone,
-      ship_line1: address.line1,
-      ship_line2: address.line2,
-      ship_city: address.city,
-      ship_state: address.state,
-      ship_pincode: address.pincode,
+      ship_name: opts.ship.full_name,
+      ship_phone: opts.ship.phone,
+      ship_line1: opts.ship.line1,
+      ship_line2: opts.ship.line2,
+      ship_city: opts.ship.city,
+      ship_state: opts.ship.state,
+      ship_pincode: opts.ship.pincode,
     })
     .select("id, order_no, total, status, ship_name")
     .single();
@@ -130,14 +162,24 @@ export async function startPaymentForBag(userId: string, email: string, addressI
     }
   }
 
-  const rzOrder = await createRazorpayOrder(total * 100, order.order_no, { order_id: order.id });
+  let rzOrder;
+  try {
+    rzOrder = await createRazorpayOrder(total * 100, order.order_no, { order_id: order.id });
+  } catch (e) {
+    // No payment can start. Remove the order and its holds.
+    await admin.from("orders").delete().eq("id", order.id);
+    throw e;
+  }
   const { error: payError } = await admin.from("payments").insert({
     order_id: order.id,
     razorpay_order_id: rzOrder.id,
     amount: total,
     status: "created",
   });
-  if (payError) throw new Error(payError.message);
+  if (payError) {
+    await admin.from("orders").delete().eq("id", order.id);
+    throw new Error(payError.message);
+  }
 
   return {
     orderId: order.id,
@@ -145,21 +187,83 @@ export async function startPaymentForBag(userId: string, email: string, addressI
     razorpayOrderId: rzOrder.id,
     amount: total * 100,
     keyId: razorpayKeyId(),
-    name: address.full_name,
-    email,
+    name: opts.ship.full_name,
+    email: opts.email,
   };
 }
 
-export async function startPaymentForOrder(userId: string, email: string, orderId: string): Promise<PaymentSession> {
+export async function startPaymentForBag(userId: string, email: string, addressId: string): Promise<PaymentSession> {
+  const bag = await readBag();
   const admin = createAdminClient();
-  const { data: order } = await admin
-    .from("orders")
-    .select("id, order_no, total, status, ship_name")
-    .eq("id", orderId)
+  const { data: address } = await admin
+    .from("addresses")
+    .select("*")
+    .eq("id", addressId)
     .eq("user_id", userId)
     .maybeSingle();
+  if (!address) throw new Error("Please pick a valid delivery address.");
+
+  return createOrderAndPayment({
+    bag,
+    userId,
+    email,
+    ship: {
+      full_name: address.full_name,
+      phone: address.phone,
+      line1: address.line1,
+      line2: address.line2,
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode,
+    },
+  });
+}
+
+// Guest checkout: no login. The order stores guest_email and guest_phone.
+export async function startGuestPayment(details: GuestDetails): Promise<PaymentSession> {
+  const fullName = details.full_name.trim();
+  const email = details.email.trim().toLowerCase();
+  const phone = details.phone.trim();
+  const phoneDigits = phone.replace(/\D/g, "").slice(-10);
+  const line1 = details.line1.trim();
+  const line2 = (details.line2 ?? "").trim();
+  const city = details.city.trim();
+  const state = details.state.trim();
+  const pincode = details.pincode.trim();
+
+  if (fullName.length < 2) throw new Error("Please enter your full name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please enter a valid email address.");
+  if (phoneDigits.length !== 10) throw new Error("Please enter a 10 digit phone number.");
+  if (line1.length < 4) throw new Error("Please enter your address.");
+  if (city.length < 2 || state.length < 2) throw new Error("Please enter your city and state.");
+  if (!/^\d{6}$/.test(pincode)) throw new Error("Please enter a 6 digit pincode.");
+
+  const bag = await readBag();
+  return createOrderAndPayment({
+    bag,
+    userId: null,
+    email,
+    guestEmail: email,
+    guestPhone: phoneDigits,
+    ship: { full_name: fullName, phone, line1, line2: line2 || null, city, state, pincode },
+  });
+}
+
+// Starts a new payment try for an unpaid order. Signed-in customers pass a
+// userId. Guests pass null after the server checks the guest cookie.
+export async function startPaymentForOrder(
+  orderId: string,
+  opts: { userId: string | null; email?: string },
+): Promise<PaymentSession> {
+  const admin = createAdminClient();
+  let query = admin
+    .from("orders")
+    .select("id, order_no, total, status, ship_name, guest_email")
+    .eq("id", orderId);
+  query = opts.userId ? query.eq("user_id", opts.userId) : query.is("user_id", null);
+  const { data: order } = await query.maybeSingle();
   if (!order) throw new Error("Order not found.");
-  const row = order as OrderRow;
+  const row = order as OrderRow & { guest_email: string | null };
   if (row.status !== "pending_payment") throw new Error("This order is not pending payment.");
 
   // Renew the hold for this try. The database rejects the try when the size is taken.
@@ -196,7 +300,7 @@ export async function startPaymentForOrder(userId: string, email: string, orderI
     amount: row.total * 100,
     keyId: razorpayKeyId(),
     name: row.ship_name,
-    email,
+    email: opts.userId ? (opts.email ?? "") : (row.guest_email ?? ""),
   };
 }
 

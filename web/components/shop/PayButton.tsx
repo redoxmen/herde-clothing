@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { startPaymentAction, retryPaymentAction, verifyPaymentAction } from "@/app/(site)/checkout/actions";
+import {
+  startPaymentAction,
+  startGuestPaymentAction,
+  retryPaymentAction,
+  verifyPaymentAction,
+} from "@/app/(site)/checkout/actions";
+import type { GuestDetails } from "@/lib/orders";
 
 type RazorpayResponse = {
   razorpay_order_id: string;
@@ -49,10 +55,12 @@ function loadCheckoutScript() {
 export default function PayButton({
   addressId,
   orderId,
+  guest,
   label = "Pay securely",
 }: {
   addressId?: string;
   orderId?: string;
+  guest?: GuestDetails;
   label?: string;
 }) {
   const router = useRouter();
@@ -101,7 +109,13 @@ export default function PayButton({
   const pay = async () => {
     setBusy(true);
     setError("");
-    const res = orderId ? await retryPaymentAction(orderId) : addressId ? await startPaymentAction(addressId) : { error: "Pick an address first." };
+    const res = guest
+      ? await startGuestPaymentAction(guest)
+      : orderId
+        ? await retryPaymentAction(orderId)
+        : addressId
+          ? await startPaymentAction(addressId)
+          : { error: "Pick an address first." };
     if ("error" in res && res.error) {
       setError(res.error);
       setBusy(false);

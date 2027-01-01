@@ -24,8 +24,21 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const protectedPath = path === "/account" || path.startsWith("/account/") || path === "/orders" || path.startsWith("/orders/") || path === "/checkout";
-  if (protectedPath && !user) {
+
+  // Guests may open the order pages they placed in this browser, and /checkout.
+  const guestOrders = (() => {
+    try {
+      const parsed = JSON.parse(request.cookies.get("herde-guest-orders")?.value ?? "[]");
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+    } catch {
+      return [];
+    }
+  })();
+  const orderMatch = path.match(/^\/orders\/([^/]+)/);
+  const guestOrderAllowed = Boolean(orderMatch && guestOrders.includes(orderMatch[1]));
+
+  const protectedPath = path === "/account" || path.startsWith("/account/") || path.startsWith("/orders/");
+  if (protectedPath && !user && !guestOrderAllowed) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", path);
     return NextResponse.redirect(loginUrl);

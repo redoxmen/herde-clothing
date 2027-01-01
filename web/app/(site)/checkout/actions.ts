@@ -5,11 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   startPaymentForBag,
   startPaymentForOrder,
+  startGuestPayment,
   markOrderPaid,
   settleOrderFromRazorpay,
   removeOrderItemsFromBag,
+  type GuestDetails,
 } from "@/lib/orders";
 import { fetchPayment, verifyCheckoutSignature } from "@/lib/razorpay";
+import { canAccessOrder, isGuestOrder, rememberGuestOrder } from "@/lib/order-access";
 
 export async function startPaymentAction(addressId: string) {
   const supabase = await createClient();
@@ -23,12 +26,25 @@ export async function startPaymentAction(addressId: string) {
   }
 }
 
+// Guest checkout. No login. Sets a cookie so the guest can open the order page.
+export async function startGuestPaymentAction(details: GuestDetails) {
+  try {
+    const session = await startGuestPayment(details);
+    await rememberGuestOrder(session.orderId);
+    return { session };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not start payment." };
+  }
+}
+
 export async function retryPaymentAction(orderId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Please sign in first." };
+  if (!user && !(await isGuestOrder(orderId))) return { error: "Please sign in first." };
   try {
-    const session = await startPaymentForOrder(user.id, user.email ?? "", orderId);
+    const session = user
+      ? await startPaymentForOrder(orderId, { userId: user.id, email: user.email ?? "" })
+      : await startPaymentForOrder(orderId, { userId: null });
     return { session };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not start payment." };
@@ -43,9 +59,7 @@ export async function verifyPaymentAction(
   razorpayPaymentId: string,
   signature: string,
 ) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Please sign in first." };
+  if (!(await canAccessOrder(orderId))) return { error: "Please sign in first." };
 
   try {
     if (!verifyCheckoutSignature(razorpayOrderId, razorpayPaymentId, signature)) {
@@ -81,20 +95,9 @@ export async function verifyPaymentAction(
 
 // The "Check again" button. It fetches the payment from Razorpay on the server.
 export async function recheckPaymentAction(orderId: string): Promise<{ status: string; error?: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { status: "error", error: "Please sign in first." };
+  if (!(await canAccessOrder(orderId))) return { status: "error", error: "Please sign in first." };
 
   try {
-    const admin = createAdminClient();
-    const { data: order } = await admin
-      .from("orders")
-      .select("id")
-      .eq("id", orderId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (!order) return { status: "missing", error: "Order not found." };
-
     const result = await settleOrderFromRazorpay(orderId);
     if (result.status === "paid") {
       if (result.justPaid) await removeOrderItemsFromBag(orderId);

@@ -190,7 +190,7 @@ Each phase is one branch and one pull request with a preview link. Nothing reach
 | 8 | Razorpay payments and webhook | A test UPI payment marks the order paid; a fake return cannot | In review: needs Razorpay test keys |
 | 9 | Stock holds, Check again button, reconcile job | A lost webhook is fixed within 10 minutes; the last dress cannot be sold twice | In review |
 | 10 | Custom SMTP for login codes, order emails | Codes and both order emails arrive from your domain | Todo |
-| 11 | Guest checkout, track order, return request, invoice | A guest can buy, track and request a return | Todo |
+| 11 | Guest checkout, track order, return request, invoice | A guest can buy, track and request a return | In review on branch `feat/guest-checkout` |
 | 12 | About, contact, shipping, returns, privacy, terms, size guide, FAQ | Every footer link opens a real page with your real details | Todo |
 | 13 | Admin sign in, products, collections, inventory | You add a dress with photos and prices, and it shows on the shop | Todo |
 | 14 | Admin orders, returns, payments, customers | You move an order to delivered, refund a return, and spot a mismatch | Todo |

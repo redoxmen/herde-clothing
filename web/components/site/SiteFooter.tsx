@@ -14,6 +14,7 @@ const COLUMNS: { title: string; links: [label: string, href: string][] }[] = [
   {
     title: "Help",
     links: [
+      ["Track order", "/track"],
       ["Order or ask us", "/contact"],
       ["Shipping", "/shipping"],
       ["Returns", "/returns"],

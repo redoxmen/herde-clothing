@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getOrder } from "@/lib/account";
+import { getOrderForVisitor } from "@/lib/order-access";
 import PayButton from "@/components/shop/PayButton";
 import ConfirmingPayment from "@/components/shop/ConfirmingPayment";
 import { inr } from "@/lib/format";
@@ -17,7 +18,7 @@ export default async function OrderPage({
   await connection();
   const { id } = await params;
   const sp = await searchParams;
-  const result = await getOrder(id);
+  const result = await getOrderForVisitor(id);
   if (!result) notFound();
   const { order, items } = result;
 
@@ -55,6 +56,15 @@ export default async function OrderPage({
 
         {order.tracking_no ? <p>Tracking: {order.tracking_no}</p> : null}
 
+        <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
+          {["paid", "packed", "shipped", "delivered"].includes(order.status) ? (
+            <Link href={`/orders/${order.id}/invoice`} className="va">View invoice</Link>
+          ) : null}
+          {order.status === "delivered" ? (
+            <Link href={`/orders/${order.id}/return`} className="va">Request a return</Link>
+          ) : null}
+        </div>
+
         <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
           <h3 style={{ marginTop: 0 }}>Items</h3>
           {items.map((item: { id: string; name: string; size_label: string; qty: number; unit_price: number }) => (
@@ -82,7 +92,7 @@ export default async function OrderPage({
 
         {order.needs_review ? (
           <p style={{ color: "#666" }}>We have your payment. Our team will contact you about this order.</p>
-        ) : order.admin_note ? (
+        ) : order.user_id && order.admin_note ? (
           <p style={{ color: "#666" }}>Note: {order.admin_note}</p>
         ) : null}
       </div>

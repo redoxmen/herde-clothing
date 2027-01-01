@@ -1,13 +1,17 @@
 import { connection } from "next/server";
 import { readBag } from "@/lib/cart";
 import { getAddresses } from "@/lib/account";
+import { createClient } from "@/lib/supabase/server";
 import CheckoutPay from "@/components/shop/CheckoutPay";
+import GuestCheckout from "@/components/shop/GuestCheckout";
 import { inr } from "@/lib/format";
 
 export default async function CheckoutPage() {
   await connection();
   const bag = await readBag();
-  const addresses = await getAddresses();
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const addresses = user ? await getAddresses() : [];
 
   const subtotal = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
   const deliveryFee = 0;
@@ -19,7 +23,7 @@ export default async function CheckoutPage() {
         <h2>Checkout</h2>
       </div>
       <div className="w" style={{ display: "grid", gap: "16px", gridTemplateColumns: "1fr" }}>
-        <CheckoutPay addresses={addresses} />
+        {user ? <CheckoutPay addresses={addresses} /> : <GuestCheckout />}
 
         <div style={{ background: "#fff", padding: "16px", borderRadius: "12px" }}>
           <h3 style={{ marginTop: 0 }}>Order summary</h3>

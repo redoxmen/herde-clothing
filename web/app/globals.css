@@ -1680,3 +1680,19 @@ footer {
     display: none;
   }
 }
+
+/* printable pages: hide the shop chrome on paper */
+@media print {
+  .ann,
+  header.bar,
+  footer,
+  .bn,
+  .skip,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
