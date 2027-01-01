@@ -3,27 +3,23 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
+  "public": {
           Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
-          Tables: {
-            "addresses": {
+            "activity_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"id": string,"target": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"id"?: string,"target"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"id"?: string,"target"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"addresses": {
                   Row: {
                     "city": string,"created_at": string,"full_name": string,"id": string,"is_default": boolean,"line1": string,"line2": string | null,"phone": string,"pincode": string,"state": string,"user_id": string
                   }
@@ -99,14 +95,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "admin_note": string | null,"coupon_code": string | null,"created_at": string,"delivery_fee": number,"discount": number,"id": string,"order_no": string,"ship_city": string,"ship_line1": string,"ship_line2": string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status": string,"subtotal": number,"total": number,"tracking_no": string | null,"updated_at": string,"user_id": string | null
+                    "admin_note": string | null,"coupon_code": string | null,"created_at": string,"delivery_fee": number,"discount": number,"guest_email": string | null,"guest_phone": string | null,"id": string,"order_no": string,"ship_city": string,"ship_line1": string,"ship_line2": string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status": string,"subtotal": number,"total": number,"tracking_no": string | null,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"id"?: string,"order_no"?: string,"ship_city": string,"ship_line1": string,"ship_line2"?: string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status"?: string,"subtotal": number,"total": number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"order_no"?: string,"ship_city": string,"ship_line1": string,"ship_line2"?: string | null,"ship_name": string,"ship_phone": string,"ship_pincode": string,"ship_state": string,"status"?: string,"subtotal": number,"total": number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"id"?: string,"order_no"?: string,"ship_city"?: string,"ship_line1"?: string,"ship_line2"?: string | null,"ship_name"?: string,"ship_phone"?: string,"ship_pincode"?: string,"ship_state"?: string,"status"?: string,"subtotal"?: number,"total"?: number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "admin_note"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"delivery_fee"?: number,"discount"?: number,"guest_email"?: string | null,"guest_phone"?: string | null,"id"?: string,"order_no"?: string,"ship_city"?: string,"ship_line1"?: string,"ship_line2"?: string | null,"ship_name"?: string,"ship_phone"?: string,"ship_pincode"?: string,"ship_state"?: string,"status"?: string,"subtotal"?: number,"total"?: number,"tracking_no"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -245,6 +241,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"return_items": {
+                  Row: {
+                    "id": string,"order_item_id": string,"qty": number,"return_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"order_item_id": string,"qty": number,"return_id": string
+                  }
+                  Update: {
+                    "id"?: string,"order_item_id"?: string,"qty"?: number,"return_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "return_items_order_item_id_fkey"
+      columns: ["order_item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "return_items_return_id_fkey"
+      columns: ["return_id"]
+isOneToOne: false
+      referencedRelation: "returns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"returns": {
+                  Row: {
+                    "created_at": string,"id": string,"order_id": string,"photo_path": string | null,"reason": string | null,"refund_amount": number | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"order_id": string,"photo_path"?: string | null,"reason"?: string | null,"refund_amount"?: number | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"order_id"?: string,"photo_path"?: string | null,"reason"?: string | null,"refund_amount"?: number | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "returns_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"settings": {
                   Row: {
                     "key": string,"updated_at": string,"value": NonNullable<Json>
@@ -258,6 +300,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"stock_holds": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"order_id": string,"qty": number,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"order_id": string,"qty": number,"variant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"order_id"?: string,"qty"?: number,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_holds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_holds_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"wishlists": {
                   Row: {
@@ -285,7 +353,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_admin":
+            "cancel_unpaid_order":
+{ Args: { "p_order_id": string }; Returns: boolean
+                           },
+"confirm_order_stock":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
+"hold_stock":
+{ Args: { "p_minutes"?: number,"p_order_id": string,"p_qty": number,"p_variant_id": string }; Returns: boolean
+                           },
+"is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
@@ -404,11 +481,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }

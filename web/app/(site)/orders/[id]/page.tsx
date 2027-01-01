@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getOrder } from "@/lib/account";
 import PayButton from "@/components/shop/PayButton";
-import ConfirmingPoller from "@/components/shop/ConfirmingPoller";
+import ConfirmingPayment from "@/components/shop/ConfirmingPayment";
 import { inr } from "@/lib/format";
 
 const STEPS = ["pending_payment", "paid", "packed", "shipped", "delivered"];
@@ -33,8 +33,8 @@ export default async function OrderPage({
         {confirming ? (
           <div style={{ background: "#EEF5E8", padding: "12px 16px", borderRadius: "12px" }}>
             <strong>Confirming your payment...</strong>
-            <p style={{ margin: "4px 0 0", color: "#666" }}>This page updates by itself in a few seconds.</p>
-            <ConfirmingPoller />
+            <p style={{ margin: "4px 0 0", color: "#666" }}>This page checks every 2 seconds for up to 60 seconds.</p>
+            <ConfirmingPayment orderId={order.id} />
           </div>
         ) : null}
 

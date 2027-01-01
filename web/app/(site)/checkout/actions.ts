@@ -3,8 +3,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearBag } from "@/lib/cart";
-import { startPaymentForBag, startPaymentForOrder, markOrderPaid } from "@/lib/orders";
-import { verifyCheckoutSignature } from "@/lib/razorpay";
+import {
+  startPaymentForBag,
+  startPaymentForOrder,
+  markOrderPaid,
+  settleOrderFromRazorpay,
+} from "@/lib/orders";
+import { fetchPayment, verifyCheckoutSignature } from "@/lib/razorpay";
 
 export async function startPaymentAction(addressId: string) {
   const supabase = await createClient();
@@ -30,6 +35,8 @@ export async function retryPaymentAction(orderId: string) {
   }
 }
 
+// After Razorpay returns to the browser. The server asks Razorpay for the real
+// payment state and settles the order from that answer, never from the browser.
 export async function verifyPaymentAction(
   orderId: string,
   razorpayOrderId: string,
@@ -53,10 +60,53 @@ export async function verifyPaymentAction(
       .maybeSingle();
     if (!payment) return { error: "Payment record not found." };
 
-    await markOrderPaid(orderId, razorpayPaymentId, razorpayOrderId, null);
+    const live = await fetchPayment(razorpayPaymentId);
+    if (
+      !live ||
+      live.status !== "captured" ||
+      live.order_id !== razorpayOrderId ||
+      live.amount !== payment.amount * 100
+    ) {
+      return { error: "Razorpay has not confirmed this payment yet." };
+    }
+
+    await markOrderPaid(orderId, live.id, razorpayOrderId, live.method ?? null);
     await clearBag();
     return { ok: true };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not confirm payment." };
+  }
+}
+
+// The "Check again" button. It fetches the payment from Razorpay on the server.
+export async function recheckPaymentAction(orderId: string): Promise<{ status: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { status: "error", error: "Please sign in first." };
+
+  try {
+    const admin = createAdminClient();
+    const { data: order } = await admin
+      .from("orders")
+      .select("id")
+      .eq("id", orderId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!order) return { status: "missing", error: "Order not found." };
+
+    const result = await settleOrderFromRazorpay(orderId);
+    if (result.status === "paid") {
+      await clearBag();
+      return { status: "paid" };
+    }
+    if (result.status === "cancelled") {
+      return { status: "cancelled", error: "This order was cancelled. Start a new order to pay again." };
+    }
+    return {
+      status: result.status,
+      error: "Payment is not confirmed yet. Wait a minute and try again.",
+    };
+  } catch (e) {
+    return { status: "error", error: e instanceof Error ? e.message : "Could not check the payment." };
   }
 }

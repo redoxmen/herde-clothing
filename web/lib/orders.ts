@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readBag } from "@/lib/cart";
-import { createRazorpayOrder, razorpayKeyId } from "@/lib/razorpay";
+import { createRazorpayOrder, fetchOrderPayments, razorpayKeyId } from "@/lib/razorpay";
 
 export type PaymentSession = {
   orderId: string;
@@ -19,6 +19,9 @@ type OrderRow = {
   status: string;
   ship_name: string;
 };
+
+// Stock is held for this many minutes while the customer pays.
+export const HOLD_MINUTES = 15;
 
 export async function startPaymentForBag(userId: string, email: string, addressId: string): Promise<PaymentSession> {
   const bag = await readBag();
@@ -113,6 +116,20 @@ export async function startPaymentForBag(userId: string, email: string, addressI
     .insert(orderItems.map((item) => ({ ...item, order_id: order.id })));
   if (itemsError) throw new Error(itemsError.message);
 
+  // Hold the stock before payment. The database checks stock and hold in one step.
+  for (const item of orderItems) {
+    const { data: held, error: holdError } = await admin.rpc("hold_stock", {
+      p_variant_id: item.variant_id,
+      p_order_id: order.id,
+      p_qty: item.qty,
+      p_minutes: HOLD_MINUTES,
+    });
+    if (holdError || held !== true) {
+      await admin.from("orders").delete().eq("id", order.id);
+      throw new Error(`${item.name} size ${item.size_label} is taken. Pick another size or try again in 15 minutes.`);
+    }
+  }
+
   const rzOrder = await createRazorpayOrder(total * 100, order.order_no, { order_id: order.id });
   const { error: payError } = await admin.from("payments").insert({
     order_id: order.id,
@@ -145,6 +162,24 @@ export async function startPaymentForOrder(userId: string, email: string, orderI
   const row = order as OrderRow;
   if (row.status !== "pending_payment") throw new Error("This order is not pending payment.");
 
+  // Renew the hold for this try. The database rejects the try when the size is taken.
+  const { data: items } = await admin
+    .from("order_items")
+    .select("variant_id, qty, name, size_label")
+    .eq("order_id", row.id);
+  for (const item of items ?? []) {
+    if (!item.variant_id) continue;
+    const { data: held, error: holdError } = await admin.rpc("hold_stock", {
+      p_variant_id: item.variant_id,
+      p_order_id: row.id,
+      p_qty: item.qty,
+      p_minutes: HOLD_MINUTES,
+    });
+    if (holdError || held !== true) {
+      throw new Error(`${item.name} size ${item.size_label} is taken. This order can no longer be paid.`);
+    }
+  }
+
   const rzOrder = await createRazorpayOrder(row.total * 100, row.order_no, { order_id: row.id, retry: "1" });
   const { error: payError } = await admin.from("payments").insert({
     order_id: row.id,
@@ -165,7 +200,7 @@ export async function startPaymentForOrder(userId: string, email: string, orderI
   };
 }
 
-// Marks an order paid once, lowers stock, and records the payment.
+// Marks an order paid once, drops stock, and clears the holds.
 export async function markOrderPaid(orderId: string, razorpayPaymentId: string, razorpayOrderId: string, method: string | null) {
   const admin = createAdminClient();
 
@@ -174,25 +209,70 @@ export async function markOrderPaid(orderId: string, razorpayPaymentId: string, 
     .update({ status: "captured", razorpay_payment_id: razorpayPaymentId, method })
     .eq("razorpay_order_id", razorpayOrderId);
 
+  // Only one caller can move the order out of pending_payment.
+  const { data: updated } = await admin
+    .from("orders")
+    .update({ status: "paid" })
+    .eq("id", orderId)
+    .eq("status", "pending_payment")
+    .select("id");
+  if (!updated || updated.length === 0) return;
+
+  const { error } = await admin.rpc("confirm_order_stock", { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+}
+
+// Asks Razorpay for the real payment state and settles the order from the answer.
+export async function settleOrderFromRazorpay(orderId: string): Promise<{ status: string }> {
+  const admin = createAdminClient();
   const { data: order } = await admin.from("orders").select("id, status").eq("id", orderId).maybeSingle();
-  if (!order || order.status !== "pending_payment") return;
+  if (!order) return { status: "missing" };
+  if (order.status !== "pending_payment") return { status: order.status };
 
-  const { data: items } = await admin
-    .from("order_items")
-    .select("variant_id, qty")
+  const { data: payments } = await admin
+    .from("payments")
+    .select("razorpay_order_id, amount")
     .eq("order_id", orderId);
+  for (const row of payments ?? []) {
+    if (!row.razorpay_order_id) continue;
+    const list = await fetchOrderPayments(row.razorpay_order_id);
+    const captured = list.find(
+      (p) => p.status === "captured" && p.amount === row.amount * 100 && p.order_id === row.razorpay_order_id,
+    );
+    if (captured) {
+      await markOrderPaid(orderId, captured.id, row.razorpay_order_id, captured.method ?? null);
+      return { status: "paid" };
+    }
+  }
+  return { status: "pending" };
+}
 
-  for (const item of items ?? []) {
-    if (!item.variant_id) continue;
-    const { data: variant } = await admin
-      .from("product_variants")
-      .select("stock")
-      .eq("id", item.variant_id)
-      .maybeSingle();
-    if (!variant) continue;
-    const stock = Math.max(0, variant.stock - item.qty);
-    await admin.from("product_variants").update({ stock }).eq("id", item.variant_id);
+// The 10-minute job: settle old pending orders from Razorpay, or cancel them
+// after their holds have expired.
+export async function reconcilePendingOrders() {
+  const admin = createAdminClient();
+  const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const { data: orders, error } = await admin
+    .from("orders")
+    .select("id, created_at")
+    .eq("status", "pending_payment")
+    .lt("created_at", cutoff)
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (error) throw new Error(error.message);
+
+  let settled = 0;
+  let cancelled = 0;
+  for (const order of orders ?? []) {
+    const res = await settleOrderFromRazorpay(order.id);
+    if (res.status === "paid") {
+      settled += 1;
+      continue;
+    }
+    if (res.status !== "pending_payment") continue;
+    const { data: wasCancelled, error: cancelError } = await admin.rpc("cancel_unpaid_order", { p_order_id: order.id });
+    if (!cancelError && wasCancelled === true) cancelled += 1;
   }
 
-  await admin.from("orders").update({ status: "paid" }).eq("id", orderId).eq("status", "pending_payment");
+  return { checked: orders?.length ?? 0, settled, cancelled };
 }
